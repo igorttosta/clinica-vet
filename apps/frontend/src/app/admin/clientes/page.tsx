@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import NextLink from "next/link";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import MenuItem from "@mui/material/MenuItem";
+import MuiLink from "@mui/material/Link";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ClientProfile } from "shared-types";
@@ -109,7 +111,14 @@ function ClientesList() {
           view={view}
           getKey={(c) => c.id}
           columns={[
-            { header: "Nome", render: (c) => c.user.name },
+            {
+              header: "Nome",
+              render: (c) => (
+                <MuiLink component={NextLink} href={`/admin/clientes/${c.id}`} underline="hover">
+                  {c.user.name}
+                </MuiLink>
+              ),
+            },
             { header: "CPF", render: (c) => formatCpf(c.user.cpf) },
             { header: "E-mail", render: (c) => c.user.email },
             { header: "Cidade", render: (c) => c.user.address.city ?? "—" },
@@ -118,6 +127,7 @@ function ClientesList() {
           renderCard={(c) => (
             <EntityCard
               title={c.user.name}
+              href={`/admin/clientes/${c.id}`}
               subtitle={c.user.email}
               badges={renderStatus(c)}
               details={[
