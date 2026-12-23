@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/store/authStore";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 interface RequestOptions {
@@ -31,9 +33,16 @@ async function request<T>(
   path: string,
   options?: RequestOptions & { body?: unknown }
 ): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (options?.body) headers["Content-Type"] = "application/json";
+
+  // O backend real identifica o usuário pelo JWT; o mock lê o mesmo header.
+  const token = useAuthStore.getState().accessToken;
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
   const res = await fetch(buildUrl(path, options?.params), {
     method,
-    headers: options?.body ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: options?.body ? JSON.stringify(options.body) : undefined,
   });
 

@@ -4,3 +4,7 @@ export interface Paginated<T> {
   page: number;
   pageSize: number;
 }
+
+export interface MessageResponse {
+  message: string;
+}

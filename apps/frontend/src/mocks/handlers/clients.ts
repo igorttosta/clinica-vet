@@ -9,8 +9,6 @@ import type {
 import { mockClients } from "../data/clients";
 import { mockCredentials } from "../data/credentials";
 
-let clients = [...mockClients];
-
 function toProfile(client: Client): ClientProfile | undefined {
   const credential = mockCredentials.find((c) => c.id === client.userId);
   if (!credential) return undefined;
@@ -26,7 +24,7 @@ export const clientHandlers = [
     const url = new URL(request.url);
     const search = url.searchParams.get("search")?.toLowerCase();
 
-    const profiles = clients
+    const profiles = mockClients
       .map(toProfile)
       .filter((p): p is ClientProfile => p !== undefined);
 
@@ -49,7 +47,7 @@ export const clientHandlers = [
 
   http.get("/api/clients/:id", async ({ params }) => {
     await delay(200);
-    const client = clients.find((c) => c.id === params.id);
+    const client = mockClients.find((c) => c.id === params.id);
     const profile = client ? toProfile(client) : undefined;
     if (!profile) return new HttpResponse(null, { status: 404 });
     return HttpResponse.json(profile);
@@ -94,7 +92,7 @@ export const clientHandlers = [
       createdAt: now,
       updatedAt: now,
     };
-    clients = [...clients, newClient];
+    mockClients.push(newClient);
 
     const profile = toProfile(newClient);
     return HttpResponse.json(profile, { status: 201 });
@@ -116,7 +114,7 @@ export const clientHandlers = [
       );
     }
 
-    const client = clients.find((c) => c.id === params.id);
+    const client = mockClients.find((c) => c.id === params.id);
     if (!client) return new HttpResponse(null, { status: 404 });
     const targetUser = mockCredentials.find((c) => c.id === client.userId);
     if (!targetUser) return new HttpResponse(null, { status: 404 });

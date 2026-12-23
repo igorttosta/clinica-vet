@@ -19,9 +19,9 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useUpdateClientStatus } from "@/hooks/useUpdateClientStatus";
 import { useAuthStore } from "@/store/authStore";
 import { RequireRole } from "@/components/admin/RequireRole";
-import { ErrorState } from "@/components/admin/ErrorState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
-import { ConfirmWithPasswordDialog } from "@/components/admin/ConfirmWithPasswordDialog";
+import { ConfirmWithPasswordDialog } from "@/components/common/ConfirmWithPasswordDialog";
 
 export default function ClientesPage() {
   return (

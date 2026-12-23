@@ -28,7 +28,7 @@ export default function LoginPage() {
       { email, password },
       {
         onSuccess: (data) => {
-          router.push(data.user.role === "CLIENTE" ? "/" : "/admin");
+          router.push(data.user.role === "CLIENTE" ? "/minha-conta" : "/admin");
         },
       }
     );
@@ -37,7 +37,7 @@ export default function LoginPage() {
   const handleReactivate = () => {
     reactivate.mutate(
       { email, password },
-      { onSuccess: () => router.push("/") }
+      { onSuccess: () => router.push("/minha-conta") }
     );
   };
 

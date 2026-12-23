@@ -50,6 +50,24 @@ export interface InactiveAccountError {
   reactivatable: boolean;
 }
 
+// Dados que o próprio usuário pode alterar no seu perfil.
+// E-mail e CPF ficam de fora: identificam a conta e só mudam via clínica.
+export interface UpdateMyProfileInput {
+  name: string;
+  birthDate: string | null;
+  phone: string | null;
+  address: Address;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface InactivateMyAccountInput {
+  password: string;
+}
+
 export interface UpdateUserRoleInput {
   // Só no mock; na API real vem do JWT.
   actingUserId: string;

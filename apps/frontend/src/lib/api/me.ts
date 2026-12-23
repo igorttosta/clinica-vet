@@ -1,0 +1,19 @@
+import type {
+  AuthUser,
+  ChangePasswordInput,
+  InactivateMyAccountInput,
+  MessageResponse,
+  PetProfile,
+  UpdateMyProfileInput,
+} from "shared-types";
+import { apiClient } from "./base";
+
+export const meApi = {
+  get: () => apiClient.get<AuthUser>("/me"),
+  update: (data: UpdateMyProfileInput) => apiClient.patch<AuthUser>("/me", data),
+  changePassword: (data: ChangePasswordInput) =>
+    apiClient.post<MessageResponse>("/me/password", data),
+  inactivate: (data: InactivateMyAccountInput) =>
+    apiClient.post<MessageResponse>("/me/inactivate", data),
+  pets: () => apiClient.get<PetProfile[]>("/me/pets"),
+};

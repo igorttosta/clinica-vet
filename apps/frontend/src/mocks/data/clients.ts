@@ -4,7 +4,7 @@ export const mockClients: Client[] = [
   {
     id: "cli-0001",
     userId: "u-cliente-0001",
-    nextPetNumber: 1,
+    nextPetNumber: 3,
     notes: null,
     inactivationType: null,
     blockedReason: null,
@@ -14,7 +14,7 @@ export const mockClients: Client[] = [
   {
     id: "cli-0002",
     userId: "u-cliente-0002",
-    nextPetNumber: 1,
+    nextPetNumber: 2,
     notes: "Cliente antigo, prefere contato por WhatsApp.",
     inactivationType: null,
     blockedReason: null,
@@ -34,7 +34,7 @@ export const mockClients: Client[] = [
   {
     id: "cli-0004",
     userId: "u-cliente-0004",
-    nextPetNumber: 1,
+    nextPetNumber: 2,
     notes: null,
     inactivationType: "VOLUNTARIO",
     blockedReason: null,
