@@ -4,24 +4,23 @@ import { useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ClientProfile } from "shared-types";
 import { useClients } from "@/hooks/useClients";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useUpdateClientStatus } from "@/hooks/useUpdateClientStatus";
+import { useViewMode } from "@/hooks/useViewMode";
+import { formatCpf } from "@/lib/masks";
 import { useAuthStore } from "@/store/authStore";
 import { RequireRole } from "@/components/admin/RequireRole";
 import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
 import { ConfirmWithPasswordDialog } from "@/components/common/ConfirmWithPasswordDialog";
+import { DataView } from "@/components/common/DataView";
+import { EntityCard } from "@/components/common/EntityCard";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ViewToggle } from "@/components/common/ViewToggle";
 
 export default function ClientesPage() {
   return (
@@ -38,6 +37,7 @@ function ClientesList() {
 
   const currentUser = useAuthStore((s) => s.user);
   const updateStatus = useUpdateClientStatus();
+  const [view, setView] = useViewMode("clientes");
 
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null);
   const [newStatus, setNewStatus] = useState<"ATIVO" | "BLOQUEADO">("ATIVO");
@@ -64,13 +64,25 @@ function ClientesList() {
     );
   };
 
+  // Chip de status: clicar abre o editor de bloqueio/desbloqueio.
+  const renderStatus = (client: ClientProfile) => (
+    <Box onClick={() => openEditor(client)} className="inline-block cursor-pointer">
+      <AccountStatusChip
+        status={client.user.accountStatus}
+        clientInactivation={
+          client.inactivationType
+            ? { type: client.inactivationType, reason: client.blockedReason }
+            : null
+        }
+      />
+    </Box>
+  );
+
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Clientes
-      </Typography>
+      <PageHeader title="Clientes" actions={<ViewToggle value={view} onChange={setView} />} />
 
-      <Box className="mb-6 flex w-80 items-center gap-2">
+      <Box className="mb-6 flex w-full items-center gap-2 sm:w-80">
         <TextField
           label="Buscar por nome ou CPF"
           value={search}
@@ -92,44 +104,29 @@ function ClientesList() {
       )}
 
       {data && data.items.length > 0 && (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nome</TableCell>
-                <TableCell>CPF</TableCell>
-                <TableCell>E-mail</TableCell>
-                <TableCell>Cidade</TableCell>
-                <TableCell>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.items.map((client) => (
-                <TableRow key={client.id} hover>
-                  <TableCell>{client.user.name}</TableCell>
-                  <TableCell>{client.user.cpf}</TableCell>
-                  <TableCell>{client.user.email}</TableCell>
-                  <TableCell>{client.user.address.city ?? "—"}</TableCell>
-                  <TableCell>
-                    <Box
-                      onClick={() => openEditor(client)}
-                      className="inline-block cursor-pointer"
-                    >
-                      <AccountStatusChip
-                        status={client.user.accountStatus}
-                        clientInactivation={
-                          client.inactivationType
-                            ? { type: client.inactivationType, reason: client.blockedReason }
-                            : null
-                        }
-                      />
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DataView
+          items={data.items}
+          view={view}
+          getKey={(c) => c.id}
+          columns={[
+            { header: "Nome", render: (c) => c.user.name },
+            { header: "CPF", render: (c) => formatCpf(c.user.cpf) },
+            { header: "E-mail", render: (c) => c.user.email },
+            { header: "Cidade", render: (c) => c.user.address.city ?? "—" },
+            { header: "Status", render: renderStatus },
+          ]}
+          renderCard={(c) => (
+            <EntityCard
+              title={c.user.name}
+              subtitle={c.user.email}
+              badges={renderStatus(c)}
+              details={[
+                { label: "CPF", value: formatCpf(c.user.cpf) },
+                { label: "Cidade", value: c.user.address.city ?? "—" },
+              ]}
+            />
+          )}
+        />
       )}
 
       {data && data.items.length === 0 && (
