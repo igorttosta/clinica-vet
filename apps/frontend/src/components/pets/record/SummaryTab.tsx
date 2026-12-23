@@ -351,9 +351,24 @@ function VaccinesCard({ petId, onOpenTab }: { petId: string; onOpenTab: (tab: Ta
               return dayA - dayB;
             });
 
-          if (attention.length === 0) return <Chip size="small" color="success" label="Vacinas em dia" sx={{ alignSelf: "flex-start" }} />;
+          const pending = vaccines.filter((v) => v.confirmation === "PENDENTE").length;
+          const upToDate =
+            attention.length === 0 && vaccines.some((v) => v.confirmation === "CONFIRMADA");
+
           return (
             <Box className="flex flex-col gap-1">
+              {upToDate && (
+                <Chip size="small" color="success" label="Vacinas em dia" sx={{ alignSelf: "flex-start" }} />
+              )}
+              {pending > 0 && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color="warning"
+                  label={`${pending} aguardando confirmação`}
+                  sx={{ alignSelf: "flex-start" }}
+                />
+              )}
               {attention.map(({ vaccine, due }) => (
                 <Box key={vaccine.id} className="flex flex-wrap items-center gap-1">
                   <Typography variant="body2">{vaccine.vaccine.name}</Typography>

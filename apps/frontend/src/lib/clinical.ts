@@ -55,11 +55,14 @@ export type VaccineDue =
 // Situação da próxima dose. Uma aplicação mais nova da mesma vacina já cumpriu a dose
 // prevista nas anteriores, então só a mais recente de cada vacina pode estar atrasada.
 export function vaccineDue(record: PetVaccine, all: PetVaccine[]): VaccineDue {
-  if (!record.nextDoseOn) return { kind: "none" };
+  // Sem confirmação do veterinário o registro não vale para a carteira: não gera aviso
+  // nem substitui a dose anterior.
+  if (!record.nextDoseOn || record.confirmation !== "CONFIRMADA") return { kind: "none" };
 
   const superseded = all.some(
     (other) =>
       other.id !== record.id &&
+      other.confirmation === "CONFIRMADA" &&
       other.vaccine.id === record.vaccine.id &&
       other.appliedOn > record.appliedOn
   );

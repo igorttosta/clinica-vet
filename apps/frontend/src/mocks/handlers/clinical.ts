@@ -1,12 +1,16 @@
 import { http, HttpResponse, delay } from "msw";
 import {
   EXAM_FILE_MAX_COUNT,
+  VACCINE_PHOTO_MAX_COUNT,
   type AllergySeverity,
   type Consultation,
   type ConsultationInput,
   type ExamStatus,
   type ExamType,
+  type ExamTypeInput,
   type Medication,
+  type MedicationCatalogInput,
+  type PendingVaccine,
   type Pet,
   type PetAllergy,
   type PetAllergyInput,
@@ -22,6 +26,8 @@ import {
   type PetWeightInput,
   type Role,
   type Vaccine,
+  type VaccineCatalogInput,
+  type VaccineConfirmation,
   type VeterinarianRef,
   type VisibilityInput,
 } from "shared-types";
@@ -40,17 +46,20 @@ import {
   newId,
   veterinarianRef,
 } from "../data/clinical";
-import { mockPets } from "../data/pets";
+import { mockCredentials } from "../data/credentials";
+import { mockPets, mockSpecies } from "../data/pets";
 import { mockProfessionals } from "../data/professionals";
 import { deleteFileContent, getFileContent, readFileUpload, saveFileContent } from "../files";
 import { getSessionCredential, unauthorized } from "../session";
 
 // ── Permissões ───────────────────────────────────────────────────────────────
 // O tutor lê, dos próprios pets, só consultas finalizadas e exames liberados. Equipe: ADMIN,
-// VETERINARIO e ATENDENTE leem; só ADMIN e VETERINARIO registram.
+// VETERINARIO e ATENDENTE leem; só ADMIN e VETERINARIO registram. Exceção: o ATENDENTE
+// registra vacina aplicada fora da clínica, que fica pendente até um veterinário confirmar.
 
 const STAFF_READ: Role[] = ["ADMIN", "VETERINARIO", "ATENDENTE"];
 const STAFF_WRITE: Role[] = ["ADMIN", "VETERINARIO"];
+const VACCINE_WRITE: Role[] = ["ADMIN", "VETERINARIO", "ATENDENTE"];
 
 type Session = NonNullable<ReturnType<typeof getSessionCredential>>;
 
@@ -71,7 +80,8 @@ const conflict = (message: string) => respond(409, message);
 function authorize(
   request: Request,
   petId: string,
-  mode: "read" | "write"
+  mode: "read" | "write",
+  writers: Role[] = STAFF_WRITE
 ): Access | { error: Response } {
   const session = getSessionCredential(request);
   if (!session) return { error: unauthorized() };
@@ -94,7 +104,7 @@ function authorize(
     return { error: forbidden("Seu perfil não acessa o prontuário dos pets.") };
   }
   if (!pet) return { error: notFound("Pet não encontrado.") };
-  if (mode === "write" && !STAFF_WRITE.includes(session.role)) {
+  if (mode === "write" && !writers.includes(session.role)) {
     return { error: forbidden("Seu perfil só pode consultar o prontuário, não alterá-lo.") };
   }
   return { session, pet, staff: true };
@@ -105,13 +115,14 @@ function authorizeRecord<T extends { id: string; petId: string }>(
   request: Request,
   list: T[],
   id: string,
-  mode: "read" | "write"
+  mode: "read" | "write",
+  writers?: Role[]
 ): (Access & { record: T }) | { error: Response } {
   const record = list.find((r) => r.id === id);
   if (!record) {
     return { error: getSessionCredential(request) ? notFound() : unauthorized() };
   }
-  const access = authorize(request, record.petId, mode);
+  const access = authorize(request, record.petId, mode, writers);
   if ("error" in access) return access;
   return { ...access, record };
 }
@@ -201,7 +212,9 @@ interface PetResource<T extends { id: string; petId: string }, I> {
   // Valida e monta o registro completo (novo, ou o existente com as mudanças).
   prepare: (input: I, ctx: Context, existing?: T) => { error: string } | { record: T };
   // Impede editar o registro por aqui (ex.: peso que veio de uma consulta).
-  guardUpdate?: (existing: T) => Response | null;
+  guardUpdate?: (existing: T, access: Access) => Response | null;
+  writers?: Role[]; // quem cadastra/altera; padrão ADMIN e VETERINARIO
+  ownerCanSee?: (record: T) => boolean; // o que o tutor não enxerga
 }
 
 function petResourceHandlers<T extends { id: string; petId: string }, I>(
@@ -213,14 +226,17 @@ function petResourceHandlers<T extends { id: string; petId: string }, I>(
       const access = authorize(request, String(params.id), "read");
       if ("error" in access) return access.error;
       const items = resource.store
-        .filter((r) => r.petId === access.pet.id)
+        .filter(
+          (r) =>
+            r.petId === access.pet.id && (access.staff || (resource.ownerCanSee?.(r) ?? true))
+        )
         .sort(resource.sort);
       return HttpResponse.json(items);
     }),
 
     http.post(`/api/pets/:id/${resource.collection}`, async ({ request, params }) => {
       await delay(400);
-      const access = authorize(request, String(params.id), "write");
+      const access = authorize(request, String(params.id), "write", resource.writers);
       if ("error" in access) return access.error;
 
       const prepared = resource.prepare((await request.json()) as I, {
@@ -235,10 +251,16 @@ function petResourceHandlers<T extends { id: string; petId: string }, I>(
 
     http.patch(`/api/${resource.item}/:id`, async ({ request, params }) => {
       await delay(400);
-      const found = authorizeRecord(request, resource.store, String(params.id), "write");
+      const found = authorizeRecord(
+        request,
+        resource.store,
+        String(params.id),
+        "write",
+        resource.writers
+      );
       if ("error" in found) return found.error;
 
-      const blocked = resource.guardUpdate?.(found.record);
+      const blocked = resource.guardUpdate?.(found.record, found);
       if (blocked) return blocked;
 
       const prepared = resource.prepare(
@@ -367,21 +389,39 @@ const conditionResource: PetResource<PetCondition, PetConditionInput> = {
 
 // Vacinas ──────────────────────────────────────────────────────────────────────
 
+// A recepção só mexe no que veio de fora e o veterinário ainda não confirmou.
+function receptionGuard(record: PetVaccine, { session }: Access): Response | null {
+  return session.role === "ATENDENTE" &&
+    !(record.outsideClinic && record.confirmation !== "CONFIRMADA")
+    ? forbidden("A recepção só altera vacinas de fora que ainda não foram confirmadas.")
+    : null;
+}
+
 const vaccineResource: PetResource<PetVaccine, PetVaccineInput> = {
   collection: "vaccines",
   item: "pet-vaccines",
   store: mockPetVaccines,
   sort: (a, b) => byDateDesc(a.appliedOn, b.appliedOn) || byDateDesc(a.createdAt, b.createdAt),
+  writers: VACCINE_WRITE,
+  ownerCanSee: (record) => record.confirmation !== "RECUSADA",
+  guardUpdate: receptionGuard,
   prepare: (input, { pet, access }, existing) => {
     const catalog = mockVaccines.find((v) => v.id === input.vaccineId);
     if (!catalog) return { error: "Escolha a vacina." };
-    if (catalog.speciesId && catalog.speciesId !== pet.speciesId) {
+    // Manter a vacina que o registro já tem vale mesmo que o catálogo tenha mudado depois.
+    const keeping = existing?.vaccine.id === catalog.id;
+    if (!keeping && !catalog.active) return { error: "Essa vacina está desativada no catálogo." };
+    if (!keeping && catalog.speciesId && catalog.speciesId !== pet.speciesId) {
       return { error: "Essa vacina não é indicada para a espécie do pet." };
     }
 
     // Aplicada na clínica: o veterinário é obrigatório. Aplicada fora: não existe veterinário
     // daqui, só o texto de quem aplicou (o campo é ignorado se vier preenchido por engano).
     const outside = input.outsideClinic === true;
+    const reception = access.session.role === "ATENDENTE";
+    if (reception && !outside) {
+      return { error: "A recepção só registra vacinas aplicadas fora da clínica." };
+    }
     const vet = outside
       ? { vet: null }
       : resolveVeterinarian(access.session, input.veterinarianId, true);
@@ -409,6 +449,19 @@ const vaccineResource: PetResource<PetVaccine, PetVaccineInput> = {
     );
     if (error) return { error };
 
+    // Na clínica: confirmada. De fora, pela recepção: volta para a fila do veterinário.
+    // De fora, editada pelo veterinário: mantém a situação (confirmar é um passo à parte).
+    const previous = existing?.outsideClinic ? existing : undefined;
+    let confirmation: VaccineConfirmation = "CONFIRMADA";
+    let reviewedByName: string | null = null;
+    if (outside) {
+      if (reception) confirmation = "PENDENTE";
+      else if (previous) {
+        confirmation = previous.confirmation;
+        reviewedByName = previous.reviewedByName;
+      } else reviewedByName = access.session.name;
+    }
+
     const at = now();
     return {
       record: {
@@ -418,6 +471,11 @@ const vaccineResource: PetResource<PetVaccine, PetVaccineInput> = {
         outsideClinic: outside,
         veterinarian: vet.vet,
         outsideProvider: outside ? clean(input.outsideProvider) : null,
+        confirmation,
+        reviewedByName,
+        rejectionReason:
+          confirmation === "RECUSADA" ? (previous?.rejectionReason ?? null) : null,
+        photos: existing?.photos ?? [],
         appliedOn: input.appliedOn,
         nextDoseOn: input.nextDoseOn || null,
         doseNumber: dose ?? null,
@@ -444,6 +502,9 @@ const medicationResource: PetResource<PetMedication, PetMedicationInput> = {
   prepare: (input, { pet, access }, existing) => {
     const catalog = mockMedications.find((m) => m.id === input.medicationId);
     if (!catalog) return { error: "Escolha o medicamento." };
+    if (!catalog.active && existing?.medication.id !== catalog.id) {
+      return { error: "Esse medicamento está desativado no catálogo." };
+    }
 
     const vet = resolveVeterinarian(access.session, input.veterinarianId, false);
     if ("error" in vet) return { error: vet.error };
@@ -720,6 +781,20 @@ const consultationHandlers = [
 
 // ── Exames ───────────────────────────────────────────────────────────────────
 
+// Entrega o conteúdo de um anexo (só chega aqui quem já passou pela conferência de acesso).
+function fileResponse(file: { id: string; originalName: string }) {
+  const content = getFileContent(file.id);
+  if (!content) return notFound("Arquivo não encontrado.");
+
+  return new HttpResponse(content.bytes, {
+    headers: {
+      "Content-Type": content.mimeType,
+      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
 const EXAM_STATUSES: ExamStatus[] = ["SOLICITADO", "REALIZADO", "CANCELADO"];
 
 function prepareExam(
@@ -729,6 +804,9 @@ function prepareExam(
 ): { error: string } | { record: PetExam } {
   const type = mockExamTypes.find((t) => t.id === input.examTypeId);
   if (!type) return { error: "Escolha o tipo de exame." };
+  if (!type.active && existing?.examType.id !== type.id) {
+    return { error: "Esse tipo de exame está desativado no catálogo." };
+  }
   if (!EXAM_STATUSES.includes(input.status)) return { error: "Situação do exame inválida." };
 
   const vet = resolveVeterinarian(access.session, input.veterinarianId, false);
@@ -900,34 +978,322 @@ const examHandlers = [
     if (!found.staff && !found.record.sharedWithOwner) return notFound("Arquivo não encontrado.");
 
     const file = found.record.files.find((f) => f.id === params.fileId);
-    const content = file && getFileContent(file.id);
-    if (!file || !content) return notFound("Arquivo não encontrado.");
-
-    return new HttpResponse(content.bytes, {
-      headers: {
-        "Content-Type": content.mimeType,
-        "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
-        "Cache-Control": "private, no-store",
-      },
-    });
+    return file ? fileResponse(file) : notFound("Arquivo não encontrado.");
   }),
 ];
 
 // ── Catálogos ────────────────────────────────────────────────────────────────
-// Só leitura por enquanto; o cadastro de vacinas, medicamentos e exames é uma etapa à parte.
+const sameName = (value: string) =>
+  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 
-function catalogHandler<T>(path: string, items: T[]) {
-  return http.get(path, async ({ request }) => {
-    await delay(150);
-    if (!getSessionCredential(request)) return unauthorized();
-    return HttpResponse.json(items);
-  });
+interface CatalogResource<T extends { id: string; name: string; active: boolean }, I> {
+  path: string;
+  idPrefix: string;
+  items: T[];
+  prepare: (input: I) => { error: string } | { data: Omit<T, "id"> };
+  // Os registros do pet guardam o nome do item: renomear precisa chegar neles.
+  rename: (item: T) => void;
 }
 
+// Catálogo: qualquer usuário logado lê; só o ADMIN cadastra e altera. Não há exclusão
+// (o histórico aponta para os itens): o que sai de uso é desativado.
+function catalogHandlers<T extends { id: string; name: string; active: boolean }, I>(
+  catalog: CatalogResource<T, I>
+) {
+  const adminOnly = (request: Request) => {
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    return session.role === "ADMIN"
+      ? null
+      : forbidden("Só o administrador altera os catálogos.");
+  };
+
+  const validate = (input: I, ownId?: string) => {
+    const prepared = catalog.prepare(input);
+    if ("error" in prepared) return { response: badRequest(prepared.error) };
+    const name = sameName(prepared.data.name);
+    if (catalog.items.some((i) => i.id !== ownId && sameName(i.name) === name)) {
+      return { response: conflict("Já existe um item com esse nome.") };
+    }
+    return { data: prepared.data };
+  };
+
+  return [
+    http.get(catalog.path, async ({ request }) => {
+      await delay(150);
+      if (!getSessionCredential(request)) return unauthorized();
+      return HttpResponse.json(
+        [...catalog.items].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+      );
+    }),
+
+    http.post(catalog.path, async ({ request }) => {
+      await delay(300);
+      const denied = adminOnly(request);
+      if (denied) return denied;
+
+      const result = validate((await request.json()) as I);
+      if ("response" in result) return result.response;
+
+      const item = { id: newId(catalog.idPrefix), ...result.data } as T;
+      catalog.items.push(item);
+      return HttpResponse.json(item, { status: 201 });
+    }),
+
+    http.patch(`${catalog.path}/:id`, async ({ request, params }) => {
+      await delay(300);
+      const denied = adminOnly(request);
+      if (denied) return denied;
+
+      const item = catalog.items.find((i) => i.id === params.id);
+      if (!item) return notFound();
+
+      const result = validate((await request.json()) as I, item.id);
+      if ("response" in result) return result.response;
+
+      Object.assign(item, result.data);
+      catalog.rename(item);
+      return HttpResponse.json(item);
+    }),
+  ];
+}
+
+function nameError(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return "Informe o nome.";
+  return tooLong(value, 120, "O nome");
+}
+
+const vaccineCatalog: CatalogResource<Vaccine, VaccineCatalogInput> = {
+  path: "/api/vaccines",
+  idPrefix: "vac",
+  items: mockVaccines,
+  prepare: (input) => {
+    const error = firstError(
+      nameError(input.name),
+      input.speciesId && !mockSpecies.some((s) => s.id === input.speciesId)
+        ? "Espécie inválida."
+        : null,
+      tooLong(input.defaultManufacturer, 120, "O fabricante")
+    );
+    if (error) return { error };
+    return {
+      data: {
+        name: input.name.trim(),
+        speciesId: input.speciesId || null,
+        defaultManufacturer: clean(input.defaultManufacturer),
+        active: input.active !== false,
+      },
+    };
+  },
+  rename: (item) => {
+    for (const record of mockPetVaccines) {
+      if (record.vaccine.id === item.id) record.vaccine = { id: item.id, name: item.name };
+    }
+  },
+};
+
+const medicationCatalog: CatalogResource<Medication, MedicationCatalogInput> = {
+  path: "/api/medications",
+  idPrefix: "med",
+  items: mockMedications,
+  prepare: (input) => {
+    const error = firstError(
+      nameError(input.name),
+      tooLong(input.activeIngredient, 150, "O princípio ativo"),
+      tooLong(input.presentation, 100, "A apresentação")
+    );
+    if (error) return { error };
+    return {
+      data: {
+        name: input.name.trim(),
+        activeIngredient: clean(input.activeIngredient),
+        presentation: clean(input.presentation),
+        active: input.active !== false,
+      },
+    };
+  },
+  rename: (item) => {
+    for (const record of mockPetMedications) {
+      if (record.medication.id === item.id) record.medication = { id: item.id, name: item.name };
+    }
+  },
+};
+
+const examTypeCatalog: CatalogResource<ExamType, ExamTypeInput> = {
+  path: "/api/exam-types",
+  idPrefix: "ex",
+  items: mockExamTypes,
+  prepare: (input) => {
+    const error = firstError(
+      nameError(input.name),
+      tooLong(input.description, 500, "A descrição")
+    );
+    if (error) return { error };
+    return {
+      data: {
+        name: input.name.trim(),
+        description: clean(input.description),
+        active: input.active !== false,
+      },
+    };
+  },
+  rename: (item) => {
+    for (const record of mockPetExams) {
+      if (record.examType.id === item.id) record.examType = { id: item.id, name: item.name };
+    }
+  },
+};
+
+// ── Confirmação de vacina de fora (veterinário) ──────────────────────────────
+
+const vaccineReviewHandlers = [
+  // Fila de tudo o que espera confirmação, do mais antigo para o mais novo.
+  http.get("/api/pet-vaccines/pending", async ({ request }) => {
+    await delay(250);
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    if (!STAFF_WRITE.includes(session.role)) {
+      return forbidden("Só o veterinário e o administrador confirmam vacinas.");
+    }
+
+    const pending = mockPetVaccines
+      .filter((r) => r.confirmation === "PENDENTE")
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .flatMap<PendingVaccine>((record) => {
+        const pet = mockPets.find((p) => p.id === record.petId);
+        const client = pet && mockClients.find((c) => c.id === pet.clientId);
+        const owner = client && mockCredentials.find((c) => c.id === client.userId);
+        return pet?.active && owner
+          ? [{ ...record, petName: pet.name, ownerName: owner.name }]
+          : [];
+      });
+    return HttpResponse.json(pending);
+  }),
+
+  http.post("/api/pet-vaccines/:id/confirm", async ({ request, params }) => {
+    await delay(300);
+    const found = authorizeRecord(request, mockPetVaccines, String(params.id), "write");
+    if ("error" in found) return found.error;
+    if (found.record.confirmation === "CONFIRMADA") {
+      return conflict("Essa vacina já está confirmada.");
+    }
+    Object.assign(found.record, {
+      confirmation: "CONFIRMADA",
+      reviewedByName: found.session.name,
+      rejectionReason: null,
+      updatedAt: now(),
+    });
+    return HttpResponse.json(found.record);
+  }),
+
+  http.post("/api/pet-vaccines/:id/reject", async ({ request, params }) => {
+    await delay(300);
+    const found = authorizeRecord(request, mockPetVaccines, String(params.id), "write");
+    if ("error" in found) return found.error;
+    if (found.record.confirmation !== "PENDENTE") {
+      return conflict("Só dá para recusar uma vacina pendente.");
+    }
+    const reason = clean(((await request.json()) as { reason?: string }).reason);
+    if (!reason) return badRequest("Informe o motivo da recusa.");
+    if (reason.length > 300) return badRequest("O motivo aceita até 300 caracteres.");
+
+    Object.assign(found.record, {
+      confirmation: "RECUSADA",
+      reviewedByName: found.session.name,
+      rejectionReason: reason,
+      updatedAt: now(),
+    });
+    return HttpResponse.json(found.record);
+  }),
+];
+
+// ── Foto da vacina ───────────────────────────────────────────────────────────
+
+const vaccinePhotoHandlers = [
+  http.post("/api/pet-vaccines/:id/files", async ({ request, params }) => {
+    await delay(700);
+    const found = authorizeRecord(
+      request,
+      mockPetVaccines,
+      String(params.id),
+      "write",
+      VACCINE_WRITE
+    );
+    if ("error" in found) return found.error;
+    const blocked = receptionGuard(found.record, found);
+    if (blocked) return blocked;
+
+    const record = found.record;
+    if (record.photos.length >= VACCINE_PHOTO_MAX_COUNT) {
+      return badRequest(`Cada vacina aceita até ${VACCINE_PHOTO_MAX_COUNT} arquivos.`);
+    }
+
+    const upload = await readFileUpload(request);
+    if ("error" in upload) return upload.error;
+
+    const fileId = newId("file");
+    saveFileContent(fileId, { mimeType: upload.mimeType, bytes: upload.bytes });
+    record.photos.push({
+      id: fileId,
+      originalName: upload.originalName,
+      mimeType: upload.mimeType,
+      sizeBytes: upload.bytes.byteLength,
+      uploadedByName: found.session.name,
+      uploadedAt: now(),
+    });
+    // Comprovante novo numa vacina recusada: volta para o veterinário conferir.
+    if (found.session.role === "ATENDENTE" && record.confirmation === "RECUSADA") {
+      record.confirmation = "PENDENTE";
+      record.reviewedByName = null;
+      record.rejectionReason = null;
+    }
+    record.updatedAt = now();
+    return HttpResponse.json(record, { status: 201 });
+  }),
+
+  http.delete("/api/pet-vaccines/:id/files/:fileId", async ({ request, params }) => {
+    await delay(400);
+    const found = authorizeRecord(
+      request,
+      mockPetVaccines,
+      String(params.id),
+      "write",
+      VACCINE_WRITE
+    );
+    if ("error" in found) return found.error;
+    const blocked = receptionGuard(found.record, found);
+    if (blocked) return blocked;
+
+    const index = found.record.photos.findIndex((f) => f.id === params.fileId);
+    if (index < 0) return notFound("Arquivo não encontrado.");
+
+    deleteFileContent(found.record.photos[index].id);
+    found.record.photos.splice(index, 1);
+    found.record.updatedAt = now();
+    return HttpResponse.json(found.record);
+  }),
+
+  http.get("/api/pet-vaccines/:id/files/:fileId", async ({ request, params }) => {
+    await delay(200);
+    const found = authorizeRecord(request, mockPetVaccines, String(params.id), "read");
+    if ("error" in found) return found.error;
+
+    // Vacina recusada não existe para o tutor.
+    if (!found.staff && found.record.confirmation === "RECUSADA") {
+      return notFound("Arquivo não encontrado.");
+    }
+
+    const file = found.record.photos.find((f) => f.id === params.fileId);
+    return file ? fileResponse(file) : notFound("Arquivo não encontrado.");
+  }),
+];
+
 export const clinicalHandlers = [
-  catalogHandler<Vaccine>("/api/vaccines", mockVaccines),
-  catalogHandler<Medication>("/api/medications", mockMedications),
-  catalogHandler<ExamType>("/api/exam-types", mockExamTypes),
+  ...catalogHandlers(vaccineCatalog),
+  ...catalogHandlers(medicationCatalog),
+  ...catalogHandlers(examTypeCatalog),
+  ...vaccineReviewHandlers,
+  ...vaccinePhotoHandlers,
   ...petResourceHandlers(weightResource),
   ...petResourceHandlers(allergyResource),
   ...petResourceHandlers(conditionResource),

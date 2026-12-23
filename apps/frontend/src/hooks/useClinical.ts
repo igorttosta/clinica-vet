@@ -3,11 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   allergiesApi,
-  catalogApi,
   conditionsApi,
   consultationsApi,
   examsApi,
+  examTypeApi,
+  medicationCatalogApi,
   medicationsApi,
+  vaccineCatalogApi,
   vaccinesApi,
   weightsApi,
 } from "@/lib/api/clinical";
@@ -128,22 +130,73 @@ export function useExamAction(petId: string) {
           return examsApi.setVisibility(action.id, action.shared);
         case "removeFile":
           return examsApi.removeFile(action.id, action.fileId);
-        case "upload": {
-          // Um por vez: se um falhar, os anteriores já ficaram salvos e o erro diz qual foi.
-          let result;
-          for (const file of action.files) {
-            try {
-              result = await examsApi.uploadFile(action.id, file);
-            } catch (error) {
-              const reason = error instanceof Error ? error.message : "erro desconhecido";
-              throw new Error(`${file.name}: ${reason}`);
-            }
-          }
-          return result;
-        }
+        case "upload":
+          return uploadInOrder(action.files, (file) => examsApi.uploadFile(action.id, file));
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: recordKey(petId, "exams") }),
+  });
+}
+
+// Um por vez: se um falhar, os anteriores já ficaram salvos e o erro diz qual foi.
+async function uploadInOrder<T>(files: File[], upload: (file: File) => Promise<T>) {
+  let result: T | undefined;
+  for (const file of files) {
+    try {
+      result = await upload(file);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "erro desconhecido";
+      throw new Error(`${file.name}: ${reason}`);
+    }
+  }
+  return result;
+}
+
+// ── Foto da vacina ───────────────────────────────────────────────────────────
+
+export type VaccineFileAction =
+  | { type: "upload"; id: string; files: File[] }
+  | { type: "removeFile"; id: string; fileId: string };
+
+export function useVaccineFileAction(petId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: VaccineFileAction) =>
+      action.type === "removeFile"
+        ? vaccinesApi.removeFile(action.id, action.fileId)
+        : uploadInOrder(action.files, (file) => vaccinesApi.uploadFile(action.id, file)),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: recordKey(petId, "vaccines") }),
+        // A fila do veterinário mostra se há foto.
+        queryClient.invalidateQueries({ queryKey: ["pending-vaccines"] }),
+      ]),
+  });
+}
+
+// ── Confirmação de vacina de fora ────────────────────────────────────────────
+
+const PENDING_VACCINES = ["pending-vaccines"] as const;
+
+export const usePendingVaccines = () =>
+  useQuery({ queryKey: PENDING_VACCINES, queryFn: vaccinesApi.pending });
+
+export type VaccineReview =
+  | { type: "confirm"; id: string }
+  | { type: "reject"; id: string; reason: string };
+
+export function useVaccineReview(petId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (review: VaccineReview) =>
+      review.type === "confirm"
+        ? vaccinesApi.confirm(review.id)
+        : vaccinesApi.reject(review.id, review.reason),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: recordKey(petId, "vaccines") }),
+        queryClient.invalidateQueries({ queryKey: PENDING_VACCINES }),
+      ]),
   });
 }
 
@@ -152,11 +205,41 @@ export function useExamAction(petId: string) {
 // Mudam raramente: não precisam recarregar a cada abertura de formulário.
 const FIVE_MINUTES = 5 * 60 * 1000;
 
-export const useVaccineCatalog = () =>
-  useQuery({ queryKey: ["catalog", "vaccines"], queryFn: catalogApi.vaccines, staleTime: FIVE_MINUTES });
+interface CatalogApi<T, I> {
+  list: () => Promise<T[]>;
+  create: (input: I) => Promise<T>;
+  update: (id: string, input: I) => Promise<T>;
+}
 
-export const useMedicationCatalog = () =>
-  useQuery({ queryKey: ["catalog", "medications"], queryFn: catalogApi.medications, staleTime: FIVE_MINUTES });
+function createCatalogHooks<T, I>(name: string, api: CatalogApi<T, I>) {
+  return {
+    useList: () =>
+      useQuery({ queryKey: ["catalog", name], queryFn: api.list, staleTime: FIVE_MINUTES }),
 
-export const useExamTypeCatalog = () =>
-  useQuery({ queryKey: ["catalog", "exam-types"], queryFn: catalogApi.examTypes, staleTime: FIVE_MINUTES });
+    // Com `id` edita; sem `id` cadastra.
+    useSave: () => {
+      const queryClient = useQueryClient();
+      return useMutation<T, Error, { id?: string; input: I }>({
+        mutationFn: ({ id, input }) => (id ? api.update(id, input) : api.create(input)),
+        // Renomear um item muda o nome nos prontuários já carregados.
+        onSuccess: () =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["catalog", name] }),
+            queryClient.invalidateQueries({ queryKey: ["pet-record"] }),
+          ]),
+      });
+    },
+  };
+}
+
+const vaccineCatalog = createCatalogHooks("vaccines", vaccineCatalogApi);
+export const useVaccineCatalog = vaccineCatalog.useList;
+export const useSaveVaccineCatalog = vaccineCatalog.useSave;
+
+const medicationCatalog = createCatalogHooks("medications", medicationCatalogApi);
+export const useMedicationCatalog = medicationCatalog.useList;
+export const useSaveMedicationCatalog = medicationCatalog.useSave;
+
+const examTypes = createCatalogHooks("exam-types", examTypeApi);
+export const useExamTypeCatalog = examTypes.useList;
+export const useSaveExamType = examTypes.useSave;
