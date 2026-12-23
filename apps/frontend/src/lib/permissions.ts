@@ -20,3 +20,11 @@ export const PET_EDITOR_ROLES: Role[] = ["ADMIN", "ATENDENTE"];
 export function canEditPets(role: Role | undefined): boolean {
   return !!role && PET_EDITOR_ROLES.includes(role);
 }
+
+// Prontuário: a equipe clínica e o atendente consultam; só ADMIN e VETERINARIO registram
+// (atendente não altera registro clínico). BANHO_TOSA não acessa o prontuário.
+export const CLINICAL_EDITOR_ROLES: Role[] = ["ADMIN", "VETERINARIO"];
+
+export function canEditClinical(role: Role | undefined): boolean {
+  return !!role && CLINICAL_EDITOR_ROLES.includes(role);
+}

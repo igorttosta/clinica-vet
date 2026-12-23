@@ -182,6 +182,14 @@ export const meHandlers = [
     return HttpResponse.json(pets);
   }),
 
+  // Página de detalhe de um pet do tutor.
+  http.get("/api/me/pets/:id", async ({ request, params }) => {
+    await delay(250);
+    const own = findOwnPet(request, params.id);
+    if ("error" in own) return own.error;
+    return HttpResponse.json(toPetProfile(own.pet));
+  }),
+
   // O tutor só altera a foto dos próprios pets; o cadastro em si é da clínica.
   http.put("/api/me/pets/:id/photo", async ({ request, params }) => {
     await delay(600);

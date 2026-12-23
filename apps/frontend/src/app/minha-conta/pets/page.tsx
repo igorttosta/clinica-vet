@@ -44,7 +44,11 @@ export default function MeusPetsPage() {
         <Grid container spacing={2}>
           {pets.map((pet) => (
             <Grid key={pet.id} size={{ xs: 12, sm: 6 }}>
-              <PetCard pet={pet} photoActions={<MyPetPhotoActions pet={pet} />} />
+              <PetCard
+                pet={pet}
+                href={`/minha-conta/pets/${pet.id}`}
+                photoActions={<MyPetPhotoActions pet={pet} />}
+              />
             </Grid>
           ))}
         </Grid>

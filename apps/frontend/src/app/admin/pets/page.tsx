@@ -20,6 +20,7 @@ import { ViewToggle } from "@/components/common/ViewToggle";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
 import { PetNameCell } from "@/components/pets/PetNameCell";
+import { PetRecordButton } from "@/components/pets/PetRecordButton";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useSpecies } from "@/hooks/usePetOptions";
 import { usePets } from "@/hooks/usePets";
@@ -80,7 +81,7 @@ function PetsList() {
   );
 
   const columns: DataColumn<PetListItem>[] = [
-    { header: "Nome", render: (p) => <PetNameCell pet={p} /> },
+    { header: "Nome", render: (p) => <PetNameCell pet={p} href={`/admin/pets/${p.id}`} /> },
     { header: "Espécie / raça", render: speciesAndBreed },
     { header: "Sexo", render: (p) => sexLabel(p.sex) ?? "—" },
     { header: "Idade", render: (p) => formatAge(p.birthDate, p.approximateBirthDate) },
@@ -96,7 +97,15 @@ function PetsList() {
           <Chip label="Inativo" size="small" />
         ),
     },
-    ...(canEdit ? [{ header: "Ações", render: renderEdit }] : []),
+    {
+      header: "Ações",
+      render: (p) => (
+        <Box className="flex items-center gap-1">
+          <PetRecordButton href={`/admin/pets/${p.id}`} petName={p.name} />
+          {canEdit && renderEdit(p)}
+        </Box>
+      ),
+    },
   ];
 
   return (
@@ -159,9 +168,11 @@ function PetsList() {
             view={view}
             getKey={(p) => p.id}
             columns={columns}
+            rowHref={(p) => `/admin/pets/${p.id}`}
             renderCard={(p) => (
               <PetCard
                 pet={p}
+                href={`/admin/pets/${p.id}`}
                 owner={renderOwner(p)}
                 actions={canEdit ? renderEdit(p) : undefined}
               />

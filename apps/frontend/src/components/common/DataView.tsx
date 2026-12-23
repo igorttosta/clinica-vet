@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -20,11 +23,15 @@ interface Props<T> {
   getKey: (item: T) => string;
   columns: DataColumn<T>[]; // usadas na lista (tabela)
   renderCard: (item: T) => ReactNode; // usado na grade
+  // Na lista, clicar na linha abre este endereço (links e botões da própria linha seguem funcionando).
+  rowHref?: (item: T) => string;
 }
 
 // Mostra a mesma coleção como tabela ou como grade de cards.
 // Cada página só descreve as colunas e o card; o chaveamento fica aqui.
-export function DataView<T>({ items, view, getKey, columns, renderCard }: Props<T>) {
+export function DataView<T>({ items, view, getKey, columns, renderCard, rowHref }: Props<T>) {
+  const router = useRouter();
+
   if (view === "grid") {
     return (
       <Grid container spacing={2}>
@@ -49,7 +56,20 @@ export function DataView<T>({ items, view, getKey, columns, renderCard }: Props<
         </TableHead>
         <TableBody>
           {items.map((item) => (
-            <TableRow key={getKey(item)} hover>
+            <TableRow
+              key={getKey(item)}
+              hover
+              sx={rowHref ? { cursor: "pointer" } : undefined}
+              onClick={
+                rowHref
+                  ? (event) => {
+                      // Clique em link, botão ou campo da linha faz a ação dele, não abre a linha.
+                      if ((event.target as HTMLElement).closest("a, button, input, label")) return;
+                      router.push(rowHref(item));
+                    }
+                  : undefined
+              }
+            >
               {columns.map((column) => (
                 <TableCell key={column.header}>{column.render(item)}</TableCell>
               ))}

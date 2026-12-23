@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
+import NextLink from "next/link";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
+import MuiLink from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import type { PetProfile } from "shared-types";
 import { formatAge, formatDate } from "@/lib/format";
 import { neuteredLabel, petAvatarProps, sexLabel, speciesAndBreed } from "@/lib/pets";
 import { PetAvatar } from "./PetAvatar";
+import { PetRecordButton } from "./PetRecordButton";
 
 interface Props {
   pet: PetProfile;
@@ -16,9 +19,14 @@ interface Props {
   owner?: ReactNode;
   // Botões de foto no rodapé (na área do tutor). Na clínica a foto é trocada na edição.
   photoActions?: ReactNode;
+  // Página de detalhe (prontuário) do pet: o cartão inteiro vira clicável e ganha o botão "Prontuário".
+  href?: string;
 }
 
-export function PetCard({ pet, actions, owner, photoActions }: Props) {
+// Itens que continuam clicáveis por cima do cartão inteiro clicável.
+const above = { position: "relative", zIndex: 1 } as const;
+
+export function PetCard({ pet, actions, owner, photoActions, href }: Props) {
   const chips = [
     sexLabel(pet.sex),
     formatAge(pet.birthDate, pet.approximateBirthDate),
@@ -29,19 +37,36 @@ export function PetCard({ pet, actions, owner, photoActions }: Props) {
     <Paper
       variant="outlined"
       className="flex h-full flex-col gap-3 p-4"
-      sx={{ opacity: pet.active ? 1 : 0.7 }}
+      sx={{
+        position: "relative",
+        opacity: pet.active ? 1 : 0.7,
+        ...(href && { cursor: "pointer", "&:hover": { borderColor: "primary.main" } }),
+      }}
     >
       <Box className="flex items-center gap-3">
         <PetAvatar {...petAvatarProps(pet)} size={56} />
         <Box className="min-w-0 flex-1">
           <Typography variant="h6" component="h3" noWrap>
-            {pet.name}
+            {href ? (
+              // O ::after estica o link por cima do cartão todo: clicar em qualquer ponto abre o prontuário.
+              <MuiLink
+                component={NextLink}
+                href={href}
+                color="inherit"
+                underline="hover"
+                sx={{ "&::after": { content: '""', position: "absolute", inset: 0 } }}
+              >
+                {pet.name}
+              </MuiLink>
+            ) : (
+              pet.name
+            )}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
             {speciesAndBreed(pet)}
           </Typography>
         </Box>
-        {actions}
+        {actions && <Box sx={above}>{actions}</Box>}
       </Box>
 
       <Box className="flex flex-wrap gap-1">
@@ -54,7 +79,7 @@ export function PetCard({ pet, actions, owner, photoActions }: Props) {
       <Box className="mt-auto">
         {owner && (
           <Typography variant="caption" color="text.secondary" component="div">
-            Tutor: {owner}
+            Tutor: <Box component="span" sx={above}>{owner}</Box>
           </Typography>
         )}
         {pet.color && (
@@ -78,7 +103,13 @@ export function PetCard({ pet, actions, owner, photoActions }: Props) {
         </Typography>
       </Box>
 
-      {photoActions}
+      {href && (
+        <Box sx={{ ...above, alignSelf: "flex-start" }}>
+          <PetRecordButton href={href} petName={pet.name} />
+        </Box>
+      )}
+
+      {photoActions && <Box sx={above}>{photoActions}</Box>}
     </Paper>
   );
 }

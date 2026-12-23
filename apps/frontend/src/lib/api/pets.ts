@@ -20,6 +20,8 @@ export interface PetListParams {
 export const petsApi = {
   list: (params?: PetListParams) =>
     apiClient.get<Paginated<PetListItem>>("/pets", { params: { ...params } }),
+  // Página de detalhe do pet (clínica). O tutor usa meApi.pet.
+  get: (id: string) => apiClient.get<PetListItem>(`/pets/${id}`),
   species: () => apiClient.get<Species[]>("/species"),
   breeds: (speciesId: string) =>
     apiClient.get<Breed[]>("/breeds", { params: { speciesId } }),

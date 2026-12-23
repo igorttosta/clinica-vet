@@ -35,7 +35,9 @@ export default function Sidebar() {
   const list = (
     <List sx={{ width: isDesktop ? "100%" : MOBILE_DRAWER_WIDTH }}>
       {items.map((item) => {
-        const isActive = pathname === item.href;
+        // A seção continua ativa nas subpáginas (ex.: /admin/pets/pet-0001); o Dashboard, não.
+        const isActive =
+          pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
         return (
           <Tooltip
             key={item.href}
