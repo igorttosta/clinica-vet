@@ -4,3 +4,4 @@ export * from "./pet";
 export * from "./clinical";
 export * from "./auth";
 export * from "./professional";
+export * from "./agenda";

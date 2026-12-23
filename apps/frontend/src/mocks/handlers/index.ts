@@ -5,12 +5,14 @@ import { professionalHandlers } from "./professionals";
 import { meHandlers } from "./me";
 import { petHandlers } from "./pets";
 import { clinicalHandlers } from "./clinical";
+import { agendaHandlers } from "./agenda";
 
 export const handlers = [
   ...authHandlers,
   ...meHandlers,
   ...petHandlers,
   ...clinicalHandlers,
+  ...agendaHandlers,
   ...clientHandlers,
   ...userHandlers,
   ...professionalHandlers,
