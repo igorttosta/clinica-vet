@@ -13,9 +13,11 @@ interface Props {
   pet: PetProfile;
   // Botões da equipe (ex.: editar). Na área do cliente fica vazio.
   actions?: ReactNode;
+  // Tutor, nas listagens da clínica. Na área do cliente (só pets dele) fica vazio.
+  owner?: ReactNode;
 }
 
-export function PetCard({ pet, actions }: Props) {
+export function PetCard({ pet, actions, owner }: Props) {
   const chips = [
     sexLabel(pet.sex),
     formatAge(pet.birthDate, pet.approximateBirthDate),
@@ -54,6 +56,11 @@ export function PetCard({ pet, actions }: Props) {
       </Box>
 
       <Box className="mt-auto">
+        {owner && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            Tutor: {owner}
+          </Typography>
+        )}
         {pet.color && (
           <Typography variant="caption" color="text.secondary" component="div">
             Pelagem/cor: {pet.color}

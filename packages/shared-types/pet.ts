@@ -38,6 +38,16 @@ export interface PetProfile extends Pet {
   breed: Breed | null;
 }
 
+// Pet na listagem geral da clínica: traz o tutor para exibir/abrir o cadastro dele.
+export interface PetOwner {
+  clientId: string;
+  name: string;
+}
+
+export interface PetListItem extends PetProfile {
+  owner: PetOwner;
+}
+
 // Campos que a clínica preenche ao cadastrar um pet.
 // petNumber, publicCode e clientId são definidos pelo sistema/rota.
 export interface CreatePetInput {
