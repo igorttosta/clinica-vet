@@ -25,6 +25,7 @@ import { ViewToggle } from "@/components/common/ViewToggle";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
 import { PetNameCell } from "@/components/pets/PetNameCell";
+import { PetRecordButton } from "@/components/pets/PetRecordButton";
 import { ApiError } from "@/lib/api/base";
 import { useClient } from "@/hooks/useClient";
 import { useClientPets } from "@/hooks/useClientPets";
@@ -189,7 +190,7 @@ function ClienteDetalhe() {
           view={view}
           getKey={(p) => p.id}
           columns={[
-            { header: "Nome", render: (p) => <PetNameCell pet={p} /> },
+            { header: "Nome", render: (p) => <PetNameCell pet={p} href={`/admin/pets/${p.id}`} /> },
             { header: "Espécie / raça", render: speciesAndBreed },
             { header: "Sexo", render: (p) => sexLabel(p.sex) ?? "—" },
             {
@@ -207,9 +208,20 @@ function ClienteDetalhe() {
                   <Chip label="Inativo" size="small" />
                 ),
             },
-            { header: "Ações", render: editButton },
+            {
+              header: "Ações",
+              render: (p) => (
+                <Box className="flex items-center gap-1">
+                  <PetRecordButton href={`/admin/pets/${p.id}`} petName={p.name} />
+                  {editButton(p)}
+                </Box>
+              ),
+            },
           ]}
-          renderCard={(p) => <PetCard pet={p} actions={editButton(p)} />}
+          rowHref={(p) => `/admin/pets/${p.id}`}
+          renderCard={(p) => (
+            <PetCard pet={p} href={`/admin/pets/${p.id}`} actions={editButton(p)} />
+          )}
         />
       )}
 

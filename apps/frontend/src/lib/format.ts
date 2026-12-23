@@ -14,6 +14,14 @@ export function formatDate(value: string | null): string {
   return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
 }
 
+// Instante ISO no fuso do navegador: "22/12/2026 às 10:30".
+export function formatDateTime(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  const time = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return `${date.toLocaleDateString("pt-BR")} às ${time}`;
+}
+
 export function formatAge(birthDate: string | null, approximate = false): string {
   if (!birthDate) return "Idade não informada";
 

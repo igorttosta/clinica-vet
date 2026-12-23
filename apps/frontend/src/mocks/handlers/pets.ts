@@ -169,6 +169,21 @@ export const petHandlers = [
     return HttpResponse.json(body);
   }),
 
+  // Página de detalhe do pet (prontuário). Mesmas regras da lista geral.
+  http.get("/api/pets/:id", async ({ request, params }) => {
+    await delay(250);
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    if (!CAN_VIEW.includes(session.role)) {
+      return forbidden("Seu perfil não pode ver os dados do pet.");
+    }
+
+    const pet = mockPets.find((p) => p.id === params.id);
+    const item = pet && toListItem(pet);
+    if (!item) return HttpResponse.json({ message: "Pet não encontrado." }, { status: 404 });
+    return HttpResponse.json<PetListItem>(item);
+  }),
+
   http.get("/api/species", async ({ request }) => {
     await delay(150);
     if (!getSessionCredential(request)) return unauthorized();

@@ -28,11 +28,12 @@ function buildUrl(path: string, params?: RequestOptions["params"]) {
   return url.toString();
 }
 
-async function request<T>(
+// Faz a chamada e já converte respostas de erro em ApiError.
+async function send(
   method: string,
   path: string,
   options?: RequestOptions & { body?: unknown }
-): Promise<T> {
+): Promise<Response> {
   const headers: Record<string, string> = {};
   // FormData (upload de arquivo): o navegador define o Content-Type com o boundary.
   const isForm = options?.body instanceof FormData;
@@ -67,10 +68,21 @@ async function request<T>(
     throw new ApiError(res.status, message, parsedBody);
   }
 
+  return res;
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  options?: RequestOptions & { body?: unknown }
+): Promise<T> {
+  const res = await send(method, path, options);
   return res.json() as Promise<T>;
 }
 
 export const apiClient = {
+  // Arquivo (ex.: laudo de exame): vai com o token, então não dá para ser um link direto.
+  blob: async (path: string) => (await send("GET", path)).blob(),
   get: <T>(path: string, options?: RequestOptions) =>
     request<T>("GET", path, options),
   post: <T>(path: string, body: unknown) => request<T>("POST", path, { body }),
