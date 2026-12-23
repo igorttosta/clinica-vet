@@ -117,7 +117,14 @@ export interface Vaccine {
   name: string;
   speciesId: string | null; // null = serve para várias espécies
   defaultManufacturer: string | null;
+  active: boolean; // inativa: não aparece em novos registros, mas o histórico continua
 }
+
+export type VaccineCatalogInput = Omit<Vaccine, "id">;
+
+// Vacina aplicada na clínica nasce confirmada. A de fora, registrada pela recepção, fica
+// pendente até um veterinário conferir.
+export type VaccineConfirmation = "PENDENTE" | "CONFIRMADA" | "RECUSADA";
 
 export interface PetVaccine {
   id: string;
@@ -128,6 +135,10 @@ export interface PetVaccine {
   outsideClinic: boolean;
   veterinarian: VeterinarianRef | null; // só quando aplicada na clínica
   outsideProvider: string | null; // quando aplicada fora: clínica ou veterinário que aplicou
+  confirmation: VaccineConfirmation;
+  reviewedByName: string | null; // quem confirmou ou recusou
+  rejectionReason: string | null; // só quando recusada
+  photos: RecordFile[]; // foto da vacina (selo, etiqueta): comprovante para o veterinário
   appliedOn: string;
   nextDoseOn: string | null;
   doseNumber: number | null;
@@ -157,6 +168,12 @@ export interface PetVaccineInput {
   notes: string | null;
 }
 
+// Item da fila de confirmação do veterinário.
+export interface PendingVaccine extends PetVaccine {
+  petName: string;
+  ownerName: string;
+}
+
 // ── Medicamentos ─────────────────────────────────────────────────────────────
 
 export interface Medication {
@@ -164,7 +181,10 @@ export interface Medication {
   name: string;
   activeIngredient: string | null;
   presentation: string | null;
+  active: boolean;
 }
+
+export type MedicationCatalogInput = Omit<Medication, "id">;
 
 export interface PetMedication {
   id: string;
@@ -200,16 +220,23 @@ export interface ExamType {
   id: string;
   name: string;
   description: string | null;
+  active: boolean;
 }
 
-export interface ExamFile {
+export type ExamTypeInput = Omit<ExamType, "id">;
+
+// Arquivo anexado a um registro do prontuário (laudo de exame, foto de vacina).
+export interface RecordFile {
   id: string;
-  examId: string;
   originalName: string;
   mimeType: string;
   sizeBytes: number;
   uploadedByName: string;
   uploadedAt: string;
+}
+
+export interface ExamFile extends RecordFile {
+  examId: string;
 }
 
 export interface PetExam {
@@ -243,3 +270,4 @@ export interface PetExamInput {
 // Laudos: PDF ou imagem, até 10 MB, no campo multipart "file".
 export const EXAM_FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const EXAM_FILE_MAX_COUNT = 10; // por exame
+export const VACCINE_PHOTO_MAX_COUNT = 3; // por vacina; mesmo tamanho e formatos do exame

@@ -57,7 +57,9 @@ function ExamForm({
 }: Omit<Props, "open"> & { options: VeterinarianOptions }) {
   const catalog = useExamTypeCatalog();
   // Enquanto o catálogo carrega, a edição mostra o tipo do próprio registro.
-  const examTypes = catalog.data ?? (record ? [record.examType] : []);
+  const examTypes =
+    catalog.data?.filter((t) => t.active || t.id === record?.examType.id) ??
+    (record ? [record.examType] : []);
 
   const form = useRecordForm(
     {

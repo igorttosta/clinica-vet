@@ -54,44 +54,44 @@ const vet = veterinarianRef(VET)!;
 // ── Catálogos ────────────────────────────────────────────────────────────────
 
 export const mockVaccines: Vaccine[] = [
-  { id: "vac-v10", name: "V10 (polivalente canina)", speciesId: "sp-cao", defaultManufacturer: "Zoetis" },
-  { id: "vac-giardia", name: "Giárdia", speciesId: "sp-cao", defaultManufacturer: "Zoetis" },
-  { id: "vac-gripe", name: "Gripe canina (tosse dos canis)", speciesId: "sp-cao", defaultManufacturer: "MSD Saúde Animal" },
-  { id: "vac-leish", name: "Leishmaniose", speciesId: "sp-cao", defaultManufacturer: "Ceva" },
-  { id: "vac-v4", name: "V4 (polivalente felina)", speciesId: "sp-gato", defaultManufacturer: "Zoetis" },
-  { id: "vac-v5", name: "V5 (polivalente felina)", speciesId: "sp-gato", defaultManufacturer: "Zoetis" },
-  { id: "vac-felv", name: "FeLV (leucemia felina)", speciesId: "sp-gato", defaultManufacturer: "Boehringer Ingelheim" },
-  { id: "vac-raiva", name: "Antirrábica", speciesId: null, defaultManufacturer: "Boehringer Ingelheim" },
+  { id: "vac-v10", name: "V10 (polivalente canina)", speciesId: "sp-cao", defaultManufacturer: "Zoetis", active: true },
+  { id: "vac-giardia", name: "Giárdia", speciesId: "sp-cao", defaultManufacturer: "Zoetis", active: true },
+  { id: "vac-gripe", name: "Gripe canina (tosse dos canis)", speciesId: "sp-cao", defaultManufacturer: "MSD Saúde Animal", active: true },
+  { id: "vac-leish", name: "Leishmaniose", speciesId: "sp-cao", defaultManufacturer: "Ceva", active: true },
+  { id: "vac-v4", name: "V4 (polivalente felina)", speciesId: "sp-gato", defaultManufacturer: "Zoetis", active: true },
+  { id: "vac-v5", name: "V5 (polivalente felina)", speciesId: "sp-gato", defaultManufacturer: "Zoetis", active: true },
+  { id: "vac-felv", name: "FeLV (leucemia felina)", speciesId: "sp-gato", defaultManufacturer: "Boehringer Ingelheim", active: true },
+  { id: "vac-raiva", name: "Antirrábica", speciesId: null, defaultManufacturer: "Boehringer Ingelheim", active: true },
 ];
 
 export const mockMedications: Medication[] = [
-  { id: "med-amoxclav", name: "Amoxicilina + clavulanato", activeIngredient: "Amoxicilina + ácido clavulânico", presentation: "Comprimido" },
-  { id: "med-meloxicam", name: "Meloxicam", activeIngredient: "Meloxicam", presentation: "Comprimido / suspensão oral" },
-  { id: "med-omeprazol", name: "Omeprazol", activeIngredient: "Omeprazol", presentation: "Cápsula" },
-  { id: "med-dipirona", name: "Dipirona", activeIngredient: "Dipirona monoidratada", presentation: "Gotas / solução oral" },
-  { id: "med-ondansetrona", name: "Ondansetrona", activeIngredient: "Ondansetrona", presentation: "Comprimido" },
-  { id: "med-probiotico", name: "Probiótico oral", activeIngredient: null, presentation: "Sachê / pasta" },
-  { id: "med-benazepril", name: "Benazepril", activeIngredient: "Cloridrato de benazepril", presentation: "Comprimido" },
-  { id: "med-prednisolona", name: "Prednisolona", activeIngredient: "Prednisolona", presentation: "Comprimido" },
-  { id: "med-gabapentina", name: "Gabapentina", activeIngredient: "Gabapentina", presentation: "Cápsula" },
-  { id: "med-condroitina", name: "Suplemento articular", activeIngredient: "Condroitina + glicosamina", presentation: "Comprimido" },
-  { id: "med-vermifugo", name: "Vermífugo", activeIngredient: "Praziquantel + pirantel", presentation: "Comprimido" },
-  { id: "med-antipulgas", name: "Antipulgas e carrapatos", activeIngredient: null, presentation: "Comprimido / pipeta" },
+  { id: "med-amoxclav", name: "Amoxicilina + clavulanato", activeIngredient: "Amoxicilina + ácido clavulânico", presentation: "Comprimido", active: true },
+  { id: "med-meloxicam", name: "Meloxicam", activeIngredient: "Meloxicam", presentation: "Comprimido / suspensão oral", active: true },
+  { id: "med-omeprazol", name: "Omeprazol", activeIngredient: "Omeprazol", presentation: "Cápsula", active: true },
+  { id: "med-dipirona", name: "Dipirona", activeIngredient: "Dipirona monoidratada", presentation: "Gotas / solução oral", active: true },
+  { id: "med-ondansetrona", name: "Ondansetrona", activeIngredient: "Ondansetrona", presentation: "Comprimido", active: true },
+  { id: "med-probiotico", name: "Probiótico oral", activeIngredient: null, presentation: "Sachê / pasta", active: true },
+  { id: "med-benazepril", name: "Benazepril", activeIngredient: "Cloridrato de benazepril", presentation: "Comprimido", active: true },
+  { id: "med-prednisolona", name: "Prednisolona", activeIngredient: "Prednisolona", presentation: "Comprimido", active: true },
+  { id: "med-gabapentina", name: "Gabapentina", activeIngredient: "Gabapentina", presentation: "Cápsula", active: true },
+  { id: "med-condroitina", name: "Suplemento articular", activeIngredient: "Condroitina + glicosamina", presentation: "Comprimido", active: true },
+  { id: "med-vermifugo", name: "Vermífugo", activeIngredient: "Praziquantel + pirantel", presentation: "Comprimido", active: true },
+  { id: "med-antipulgas", name: "Antipulgas e carrapatos", activeIngredient: null, presentation: "Comprimido / pipeta", active: true },
 ];
 
 export const mockExamTypes: ExamType[] = [
-  { id: "ex-hemograma", name: "Hemograma completo", description: null },
-  { id: "ex-bioquimico", name: "Bioquímico (ureia e creatinina)", description: null },
-  { id: "ex-urinalise", name: "Urinálise", description: null },
-  { id: "ex-fezes", name: "Parasitológico de fezes", description: null },
-  { id: "ex-usg", name: "Ultrassonografia abdominal", description: null },
-  { id: "ex-raiox", name: "Radiografia", description: null },
-  { id: "ex-ecg", name: "Eletrocardiograma", description: null },
-  { id: "ex-eco", name: "Ecocardiograma", description: null },
-  { id: "ex-teste-felv-fiv", name: "Teste rápido FIV/FeLV", description: null },
-  { id: "ex-leish", name: "Teste de leishmaniose", description: null },
-  { id: "ex-citologia", name: "Citologia", description: null },
-  { id: "ex-histopatologico", name: "Histopatológico (biópsia)", description: null },
+  { id: "ex-hemograma", name: "Hemograma completo", description: null, active: true },
+  { id: "ex-bioquimico", name: "Bioquímico (ureia e creatinina)", description: null, active: true },
+  { id: "ex-urinalise", name: "Urinálise", description: null, active: true },
+  { id: "ex-fezes", name: "Parasitológico de fezes", description: null, active: true },
+  { id: "ex-usg", name: "Ultrassonografia abdominal", description: null, active: true },
+  { id: "ex-raiox", name: "Radiografia", description: null, active: true },
+  { id: "ex-ecg", name: "Eletrocardiograma", description: null, active: true },
+  { id: "ex-eco", name: "Ecocardiograma", description: null, active: true },
+  { id: "ex-teste-felv-fiv", name: "Teste rápido FIV/FeLV", description: null, active: true },
+  { id: "ex-leish", name: "Teste de leishmaniose", description: null, active: true },
+  { id: "ex-citologia", name: "Citologia", description: null, active: true },
+  { id: "ex-histopatologico", name: "Histopatológico (biópsia)", description: null, active: true },
 ];
 
 // ── Consultas e peso ─────────────────────────────────────────────────────────
@@ -296,6 +296,10 @@ function vaccine(
     outsideClinic: false,
     veterinarian: vet,
     outsideProvider: null,
+    confirmation: "CONFIRMADA",
+    reviewedByName: null,
+    rejectionReason: null,
+    photos: [],
     appliedOn: daysAgo(appliedDaysAgo),
     nextDoseOn: null,
     doseNumber: null,
@@ -339,6 +343,7 @@ export const mockPetVaccines: PetVaccine[] = [
     batch: "G7714",
     manufacturer: "Zoetis",
     notes: "Registrada a partir da caderneta de vacinação do tutor.",
+    reviewedByName: "Dr. Rafael Nunes",
   }),
   // Mimi: V4 atrasada, antirrábica em dia.
   vaccine("pv-0005", "pet-0002", "vac-v4", 420, {
@@ -349,6 +354,27 @@ export const mockPetVaccines: PetVaccine[] = [
   vaccine("pv-0006", "pet-0002", "vac-raiva", 300, {
     nextDoseOn: inDays(65),
     batch: "R8790",
+  }),
+  // Enviada pela tutora à recepção: aguarda o veterinário confirmar.
+  vaccine("pv-0009", "pet-0002", "vac-felv", 150, {
+    outsideClinic: true,
+    veterinarian: null,
+    outsideProvider: "Clínica Pet Amigo",
+    confirmation: "PENDENTE",
+    doseNumber: 1,
+    nextDoseOn: inDays(215),
+    batch: "B3302",
+    notes: "Caderneta enviada pela tutora.",
+    photos: [
+      sampleRecordFile(
+        "file-0004",
+        "selo-vacina-felv.pdf",
+        "Juliana Prado",
+        1,
+        "Comprovante de vacina - Mimi",
+        ["Documento de exemplo (dados ficticios).", "FeLV - lote B3302 - Clinica Pet Amigo."]
+      ),
+    ],
   }),
   // Bob
   vaccine("pv-0007", "pet-0003", "vac-v10", 180, {
@@ -418,10 +444,10 @@ export const mockPetMedications: PetMedication[] = [
 
 // ── Exames ───────────────────────────────────────────────────────────────────
 
-function sampleFile(
+function sampleRecordFile(
   fileId: string,
-  examId: string,
   originalName: string,
+  uploadedByName: string,
   uploadedDaysAgo: number,
   title: string,
   lines: string[]
@@ -430,12 +456,25 @@ function sampleFile(
   saveFileContent(fileId, { mimeType: "application/pdf", bytes });
   return {
     id: fileId,
-    examId,
     originalName,
     mimeType: "application/pdf",
     sizeBytes: bytes.byteLength,
-    uploadedByName: vet.name,
+    uploadedByName,
     uploadedAt: instantDaysAgo(uploadedDaysAgo, "16:20"),
+  };
+}
+
+function sampleFile(
+  fileId: string,
+  examId: string,
+  originalName: string,
+  uploadedDaysAgo: number,
+  title: string,
+  lines: string[]
+) {
+  return {
+    examId,
+    ...sampleRecordFile(fileId, originalName, vet.name, uploadedDaysAgo, title, lines),
   };
 }
 

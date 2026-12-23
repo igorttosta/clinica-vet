@@ -28,3 +28,8 @@ export const CLINICAL_EDITOR_ROLES: Role[] = ["ADMIN", "VETERINARIO"];
 export function canEditClinical(role: Role | undefined): boolean {
   return !!role && CLINICAL_EDITOR_ROLES.includes(role);
 }
+
+// A recepção registra vacina aplicada fora da clínica; ela fica aguardando o veterinário.
+export function canRegisterOutsideVaccineOnly(role: Role | undefined): boolean {
+  return role === "ATENDENTE";
+}

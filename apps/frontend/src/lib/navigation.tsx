@@ -7,6 +7,7 @@ import PetsIcon from "@mui/icons-material/Pets";
 import BadgeIcon from "@mui/icons-material/Badge";
 import GroupIcon from "@mui/icons-material/Group";
 import SettingsIcon from "@mui/icons-material/Settings";
+import ListAltIcon from "@mui/icons-material/ListAlt";
 
 export interface AdminNavItem {
   href: string;
@@ -50,6 +51,12 @@ export const ADMIN_NAVIGATION: AdminNavItem[] = [
     href: "/admin/usuarios",
     title: "Usuários",
     icon: <GroupIcon fontSize="small" />,
+    roles: ["ADMIN"],
+  },
+  {
+    href: "/admin/catalogos",
+    title: "Catálogos",
+    icon: <ListAltIcon fontSize="small" />,
     roles: ["ADMIN"],
   },
   {

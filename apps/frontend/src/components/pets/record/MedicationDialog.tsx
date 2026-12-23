@@ -45,7 +45,10 @@ function MedicationForm({
 }: Omit<Props, "open"> & { options: VeterinarianOptions }) {
   const catalog = useMedicationCatalog();
   // Enquanto o catálogo carrega, a edição mostra o medicamento do próprio registro.
-  const medications = catalog.data ?? (record ? [record.medication] : []);
+  // Desativados saem das opções, menos o que o registro já usa.
+  const medications =
+    catalog.data?.filter((m) => m.active || m.id === record?.medication.id) ??
+    (record ? [record.medication] : []);
 
   const form = useRecordForm(
     {

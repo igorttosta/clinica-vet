@@ -42,14 +42,17 @@ interface Props {
   petId: string;
   // "staff" = a clínica (vê tudo); "owner" = o tutor (só leitura; exames só depois de liberados).
   audience: PetAudience;
+  initialTab?: string | null; // aba pedida pelo endereço (?aba=vacinas)
 }
 
 const isListItem = (pet: PetListItem | PetProfile): pet is PetListItem => "owner" in pet;
 
-export function PetRecord({ petId, audience }: Props) {
+export function PetRecord({ petId, audience, initialTab }: Props) {
   const role = useAuthStore((s) => s.user?.role);
   const query = usePet(petId, audience);
-  const [tab, setTab] = useState<TabKey>("resumo");
+  const [tab, setTab] = useState<TabKey>(
+    () => TABS.find((t) => t.key === initialTab)?.key ?? "resumo"
+  );
   const [editingPet, setEditingPet] = useState(false);
   const editor = usePetEditor();
 
