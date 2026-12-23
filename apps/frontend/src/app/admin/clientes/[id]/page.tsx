@@ -46,7 +46,7 @@ function ClienteDetalhe() {
   const client = useClient(id);
   const pets = useClientPets(id);
   const createPet = useCreatePet(id);
-  const updatePet = useUpdatePet(id);
+  const updatePet = useUpdatePet();
   const [view, setView] = useViewMode("pets-do-cliente");
 
   // null = fechado; { pet: null } = cadastrando; { pet } = editando.

@@ -2,7 +2,9 @@ import { http, HttpResponse, delay } from "msw";
 import type {
   Breed,
   CreatePetInput,
+  Paginated,
   Pet,
+  PetListItem,
   PetProfile,
   Role,
   Species,
@@ -65,7 +67,58 @@ function applyFields(pet: Pet, data: CreatePetInput) {
   pet.notes = clean(data.notes);
 }
 
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function toListItem(pet: Pet): PetListItem | undefined {
+  const profile = toPetProfile(pet);
+  const client = mockClients.find((c) => c.id === pet.clientId);
+  const owner = client && mockCredentials.find((c) => c.id === client.userId);
+  if (!profile || !client || !owner) return undefined;
+  return { ...profile, owner: { clientId: client.id, name: owner.name } };
+}
+
 export const petHandlers = [
+  http.get("/api/pets", async ({ request }) => {
+    await delay(300);
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    if (!CAN_VIEW.includes(session.role)) {
+      return forbidden("Seu perfil não pode ver a lista de pets.");
+    }
+
+    const url = new URL(request.url);
+    const search = normalize(url.searchParams.get("search")?.trim() ?? "");
+    const speciesId = url.searchParams.get("speciesId");
+    const status = url.searchParams.get("status") ?? "todos";
+
+    const items = mockPets
+      .map(toListItem)
+      .filter((p): p is PetListItem => p !== undefined)
+      .filter((p) => !speciesId || p.speciesId === speciesId)
+      .filter((p) => status === "todos" || p.active === (status === "ativos"))
+      .filter(
+        (p) =>
+          !search ||
+          [p.name, p.owner.name, p.publicCode, p.microchip ?? ""].some((field) =>
+            normalize(field).includes(search)
+          )
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+    const body: Paginated<PetListItem> = {
+      items,
+      total: items.length,
+      page: 1,
+      pageSize: items.length,
+    };
+    return HttpResponse.json(body);
+  }),
+
   http.get("/api/species", async ({ request }) => {
     await delay(150);
     if (!getSessionCredential(request)) return unauthorized();
