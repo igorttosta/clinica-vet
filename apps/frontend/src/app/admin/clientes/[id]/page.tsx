@@ -24,10 +24,11 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ViewToggle } from "@/components/common/ViewToggle";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
+import { PetNameCell } from "@/components/pets/PetNameCell";
 import { ApiError } from "@/lib/api/base";
 import { useClient } from "@/hooks/useClient";
 import { useClientPets } from "@/hooks/useClientPets";
-import { useCreatePet, useUpdatePet } from "@/hooks/useSavePet";
+import { usePetEditor, type PhotoChange } from "@/hooks/usePetEditor";
 import { useViewMode } from "@/hooks/useViewMode";
 import { formatAge, formatAddress, formatDate } from "@/lib/format";
 import { formatCpf, formatPhone } from "@/lib/masks";
@@ -45,27 +46,22 @@ function ClienteDetalhe() {
   const { id } = useParams<{ id: string }>();
   const client = useClient(id);
   const pets = useClientPets(id);
-  const createPet = useCreatePet(id);
-  const updatePet = useUpdatePet();
+  const editor = usePetEditor(id);
   const [view, setView] = useViewMode("pets-do-cliente");
 
   // null = fechado; { pet: null } = cadastrando; { pet } = editando.
   const [dialog, setDialog] = useState<{ pet: PetProfile | null } | null>(null);
-  const saving = dialog?.pet ? updatePet : createPet;
 
   const openDialog = (pet: PetProfile | null) => {
-    createPet.reset();
-    updatePet.reset();
+    editor.reset();
     setDialog({ pet });
   };
 
-  const handleSubmit = (data: CreatePetInput, active: boolean) => {
-    const close = { onSuccess: () => setDialog(null) };
-    if (dialog?.pet) {
-      updatePet.mutate({ id: dialog.pet.id, ...data, active }, close);
-    } else {
-      createPet.mutate(data, close);
-    }
+  const handleSubmit = (data: CreatePetInput, active: boolean, photo: PhotoChange) => {
+    editor.save(
+      { pet: dialog?.pet ?? null, data, active, photo },
+      { onSuccess: () => setDialog(null) }
+    );
   };
 
   const backLink = (
@@ -193,7 +189,7 @@ function ClienteDetalhe() {
           view={view}
           getKey={(p) => p.id}
           columns={[
-            { header: "Nome", render: (p) => p.name },
+            { header: "Nome", render: (p) => <PetNameCell pet={p} /> },
             { header: "Espécie / raça", render: speciesAndBreed },
             { header: "Sexo", render: (p) => sexLabel(p.sex) ?? "—" },
             {
@@ -221,8 +217,8 @@ function ClienteDetalhe() {
         open={!!dialog}
         pet={dialog?.pet ?? null}
         ownerName={user.name}
-        isPending={saving.isPending}
-        errorMessage={saving.isError && saving.error instanceof Error ? saving.error.message : null}
+        isPending={editor.isPending}
+        errorMessage={editor.error?.message ?? null}
         onSubmit={handleSubmit}
         onClose={() => setDialog(null)}
       />

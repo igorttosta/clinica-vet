@@ -19,10 +19,11 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ViewToggle } from "@/components/common/ViewToggle";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
+import { PetNameCell } from "@/components/pets/PetNameCell";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useSpecies } from "@/hooks/usePetOptions";
 import { usePets } from "@/hooks/usePets";
-import { useUpdatePet } from "@/hooks/useSavePet";
+import { usePetEditor } from "@/hooks/usePetEditor";
 import { useViewMode } from "@/hooks/useViewMode";
 import type { PetStatusFilter } from "@/lib/api/pets";
 import { formatAge } from "@/lib/format";
@@ -50,7 +51,7 @@ function PetsList() {
     status,
   });
   const species = useSpecies();
-  const updatePet = useUpdatePet();
+  const editor = usePetEditor();
   const [view, setView] = useViewMode("pets");
 
   const role = useAuthStore((s) => s.user?.role);
@@ -58,7 +59,7 @@ function PetsList() {
   const [editingPet, setEditingPet] = useState<PetListItem | null>(null);
 
   const openEditor = (pet: PetListItem) => {
-    updatePet.reset();
+    editor.reset();
     setEditingPet(pet);
   };
 
@@ -79,7 +80,7 @@ function PetsList() {
   );
 
   const columns: DataColumn<PetListItem>[] = [
-    { header: "Nome", render: (p) => p.name },
+    { header: "Nome", render: (p) => <PetNameCell pet={p} /> },
     { header: "Espécie / raça", render: speciesAndBreed },
     { header: "Sexo", render: (p) => sexLabel(p.sex) ?? "—" },
     { header: "Idade", render: (p) => formatAge(p.birthDate, p.approximateBirthDate) },
@@ -177,17 +178,14 @@ function PetsList() {
         open={!!editingPet}
         pet={editingPet}
         ownerName={editingPet?.owner.name}
-        isPending={updatePet.isPending}
-        errorMessage={
-          updatePet.isError && updatePet.error instanceof Error ? updatePet.error.message : null
-        }
-        onSubmit={(data, active) => {
-          if (!editingPet) return;
-          updatePet.mutate(
-            { id: editingPet.id, ...data, active },
+        isPending={editor.isPending}
+        errorMessage={editor.error?.message ?? null}
+        onSubmit={(data, active, photo) =>
+          editor.save(
+            { pet: editingPet, data, active, photo },
             { onSuccess: () => setEditingPet(null) }
-          );
-        }}
+          )
+        }
         onClose={() => setEditingPet(null)}
       />
     </Box>

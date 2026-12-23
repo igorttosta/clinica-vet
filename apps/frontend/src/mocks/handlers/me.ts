@@ -9,6 +9,7 @@ import type {
 } from "shared-types";
 import { mockClients } from "../data/clients";
 import { mockPets, toPetProfile } from "../data/pets";
+import { readPhotoUpload } from "../photos";
 import { getSessionCredential, unauthorized } from "../session";
 
 const MIN_PASSWORD_LENGTH = 6;
@@ -40,6 +41,31 @@ function validateProfile(data: UpdateMyProfileInput): string | null {
     }
   }
   return null;
+}
+
+// Pet do tutor logado. Pet de outra pessoa (ou inativo, que o tutor nem enxerga)
+// responde 404, como se não existisse.
+function findOwnPet(request: Request, petId: string | readonly string[] | undefined) {
+  const credential = getSessionCredential(request);
+  if (!credential) return { error: unauthorized() };
+
+  const client = mockClients.find((c) => c.userId === credential.id);
+  if (!client) {
+    return {
+      error: HttpResponse.json(
+        { message: "Apenas clientes possuem pets cadastrados." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const pet = mockPets.find((p) => p.id === petId && p.clientId === client.id && p.active);
+  if (!pet) {
+    return {
+      error: HttpResponse.json({ message: "Pet não encontrado." }, { status: 404 }),
+    };
+  }
+  return { pet };
 }
 
 export const meHandlers = [
@@ -154,5 +180,29 @@ export const meHandlers = [
       .filter((p): p is PetProfile => p !== undefined);
 
     return HttpResponse.json(pets);
+  }),
+
+  // O tutor só altera a foto dos próprios pets; o cadastro em si é da clínica.
+  http.put("/api/me/pets/:id/photo", async ({ request, params }) => {
+    await delay(600);
+    const own = findOwnPet(request, params.id);
+    if ("error" in own) return own.error;
+
+    const upload = await readPhotoUpload(request);
+    if ("error" in upload) return upload.error;
+
+    own.pet.photoUrl = upload.dataUrl;
+    own.pet.updatedAt = new Date().toISOString();
+    return HttpResponse.json(toPetProfile(own.pet));
+  }),
+
+  http.delete("/api/me/pets/:id/photo", async ({ request, params }) => {
+    await delay(400);
+    const own = findOwnPet(request, params.id);
+    if ("error" in own) return own.error;
+
+    own.pet.photoUrl = null;
+    own.pet.updatedAt = new Date().toISOString();
+    return HttpResponse.json(toPetProfile(own.pet));
   }),
 ];

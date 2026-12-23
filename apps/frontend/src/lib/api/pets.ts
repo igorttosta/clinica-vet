@@ -29,4 +29,11 @@ export const petsApi = {
     apiClient.post<PetProfile>(`/clients/${clientId}/pets`, data),
   update: (petId: string, data: UpdatePetInput) =>
     apiClient.patch<PetProfile>(`/pets/${petId}`, data),
+  // A foto vai como multipart, no campo "photo" (o backend real recebe igual).
+  uploadPhoto: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("photo", file);
+    return apiClient.put<PetProfile>(`/pets/${id}/photo`, form);
+  },
+  removePhoto: (id: string) => apiClient.delete<PetProfile>(`/pets/${id}/photo`),
 };

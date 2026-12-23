@@ -6,6 +6,7 @@ import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import PetsIcon from "@mui/icons-material/Pets";
+import { MyPetPhotoActions } from "@/components/pets/MyPetPhotoActions";
 import { PetCard } from "@/components/pets/PetCard";
 import { ErrorState } from "@/components/common/ErrorState";
 import { useMyPets } from "@/hooks/useMyPets";
@@ -43,7 +44,7 @@ export default function MeusPetsPage() {
         <Grid container spacing={2}>
           {pets.map((pet) => (
             <Grid key={pet.id} size={{ xs: 12, sm: 6 }}>
-              <PetCard pet={pet} />
+              <PetCard pet={pet} photoActions={<MyPetPhotoActions pet={pet} />} />
             </Grid>
           ))}
         </Grid>
