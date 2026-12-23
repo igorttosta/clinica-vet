@@ -3,18 +3,15 @@
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
 import { RequireRole } from "@/components/admin/RequireRole";
 import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
+import { DataView } from "@/components/common/DataView";
+import { EntityCard } from "@/components/common/EntityCard";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ViewToggle } from "@/components/common/ViewToggle";
 import { useProfessionals } from "@/hooks/useProfessionals";
+import { useViewMode } from "@/hooks/useViewMode";
 import { formatPhone } from "@/lib/masks";
 
 export default function ProfissionaisPage() {
@@ -27,12 +24,14 @@ export default function ProfissionaisPage() {
 
 function ProfissionaisList() {
   const { data, isLoading, isError, refetch } = useProfessionals();
+  const [view, setView] = useViewMode("profissionais");
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Profissionais
-      </Typography>
+      <PageHeader
+        title="Profissionais"
+        actions={<ViewToggle value={view} onChange={setView} />}
+      />
 
       {isLoading && (
         <Box className="flex justify-center py-12">
@@ -45,36 +44,43 @@ function ProfissionaisList() {
       )}
 
       {data && (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nome</TableCell>
-                <TableCell>Tipo</TableCell>
-                <TableCell>CRMV</TableCell>
-                <TableCell>Telefone</TableCell>
-                <TableCell>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.map((professional) => (
-                <TableRow key={professional.id} hover>
-                  <TableCell>{professional.user.name}</TableCell>
-                  <TableCell>
-                    <Chip label={professional.type} size="small" />
-                  </TableCell>
-                  <TableCell>{professional.crmv ?? "—"}</TableCell>
-                  <TableCell>
-                    {professional.user.phone ? formatPhone(professional.user.phone) : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <AccountStatusChip status={professional.user.accountStatus} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DataView
+          items={data}
+          view={view}
+          getKey={(p) => p.id}
+          columns={[
+            { header: "Nome", render: (p) => p.user.name },
+            { header: "Tipo", render: (p) => <Chip label={p.type} size="small" /> },
+            { header: "CRMV", render: (p) => p.crmv ?? "—" },
+            {
+              header: "Telefone",
+              render: (p) => (p.user.phone ? formatPhone(p.user.phone) : "—"),
+            },
+            {
+              header: "Status",
+              render: (p) => <AccountStatusChip status={p.user.accountStatus} />,
+            },
+          ]}
+          renderCard={(p) => (
+            <EntityCard
+              title={p.user.name}
+              subtitle={p.user.email}
+              badges={
+                <>
+                  <Chip label={p.type} size="small" />
+                  <AccountStatusChip status={p.user.accountStatus} />
+                </>
+              }
+              details={[
+                { label: "CRMV", value: p.crmv ?? "—" },
+                {
+                  label: "Telefone",
+                  value: p.user.phone ? formatPhone(p.user.phone) : "—",
+                },
+              ]}
+            />
+          )}
+        />
       )}
     </Box>
   );

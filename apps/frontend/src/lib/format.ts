@@ -41,3 +41,16 @@ export function formatAddress(address: Address): string | null {
   if (address.zipCode) parts.push(`CEP ${formatCep(address.zipCode)}`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
+
+// "Dr. Rafael Nunes" -> "RN"; nome único -> primeira letra.
+export function getInitials(name: string): string {
+  const words = name
+    .replace(/^(dr|dra)\.?\s+/i, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return "?";
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
