@@ -24,8 +24,14 @@ export interface Pet {
   approximateBirthDate: boolean;
   color: string | null;
   neutered: boolean | null;
+  neuteredDate: string | null; // só faz sentido quando neutered === true
+  // Ter microchip = ter o número. Os demais dados só existem junto com ele.
   microchip: string | null;
-  photoUrl: string | null;
+  microchipImplantDate: string | null;
+  microchipLocation: string | null; // onde o chip foi implantado
+  microchipBrand: string | null; // fabricante/marca
+  microchipDurationYears: number | null; // duração até a nova implantação
+  photoUrl: string | null; // enviada pela clínica ou pelo tutor; sem foto = avatar da espécie
   notes: string | null;
   active: boolean;
   createdAt: string;
@@ -59,10 +65,16 @@ export interface CreatePetInput {
   approximateBirthDate: boolean;
   color: string | null;
   neutered: boolean | null;
+  neuteredDate: string | null;
   microchip: string | null;
+  microchipImplantDate: string | null;
+  microchipLocation: string | null;
+  microchipBrand: string | null;
+  microchipDurationYears: number | null;
   notes: string | null;
 }
 
+// A foto não vai no JSON: é enviada à parte (multipart) em /pets/:id/photo.
 export interface UpdatePetInput extends CreatePetInput {
   active: boolean;
 }

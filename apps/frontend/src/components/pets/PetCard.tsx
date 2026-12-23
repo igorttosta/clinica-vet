@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import PetsIcon from "@mui/icons-material/Pets";
 import type { PetProfile } from "shared-types";
-import { formatAge } from "@/lib/format";
-import { neuteredLabel, sexLabel, speciesAndBreed } from "@/lib/pets";
+import { formatAge, formatDate } from "@/lib/format";
+import { neuteredLabel, petAvatarProps, sexLabel, speciesAndBreed } from "@/lib/pets";
+import { PetAvatar } from "./PetAvatar";
 
 interface Props {
   pet: PetProfile;
@@ -15,9 +14,11 @@ interface Props {
   actions?: ReactNode;
   // Tutor, nas listagens da clínica. Na área do cliente (só pets dele) fica vazio.
   owner?: ReactNode;
+  // Botões de foto no rodapé (na área do tutor). Na clínica a foto é trocada na edição.
+  photoActions?: ReactNode;
 }
 
-export function PetCard({ pet, actions, owner }: Props) {
+export function PetCard({ pet, actions, owner, photoActions }: Props) {
   const chips = [
     sexLabel(pet.sex),
     formatAge(pet.birthDate, pet.approximateBirthDate),
@@ -31,12 +32,7 @@ export function PetCard({ pet, actions, owner }: Props) {
       sx={{ opacity: pet.active ? 1 : 0.7 }}
     >
       <Box className="flex items-center gap-3">
-        <Avatar
-          src={pet.photoUrl ?? undefined}
-          sx={{ bgcolor: "primary.main", width: 48, height: 48 }}
-        >
-          <PetsIcon />
-        </Avatar>
+        <PetAvatar {...petAvatarProps(pet)} size={56} />
         <Box className="min-w-0 flex-1">
           <Typography variant="h6" component="h3" noWrap>
             {pet.name}
@@ -66,15 +62,23 @@ export function PetCard({ pet, actions, owner }: Props) {
             Pelagem/cor: {pet.color}
           </Typography>
         )}
+        {pet.neuteredDate && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            Data da castração: {formatDate(pet.neuteredDate)}
+          </Typography>
+        )}
         {pet.microchip && (
           <Typography variant="caption" color="text.secondary" component="div">
             Microchip: {pet.microchip}
+            {pet.microchipImplantDate && ` · implantado em ${formatDate(pet.microchipImplantDate)}`}
           </Typography>
         )}
         <Typography variant="caption" color="text.secondary" component="div">
           Código do pet: {pet.publicCode}
         </Typography>
       </Box>
+
+      {photoActions}
     </Paper>
   );
 }

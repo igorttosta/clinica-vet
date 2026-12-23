@@ -34,7 +34,9 @@ async function request<T>(
   options?: RequestOptions & { body?: unknown }
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options?.body) headers["Content-Type"] = "application/json";
+  // FormData (upload de arquivo): o navegador define o Content-Type com o boundary.
+  const isForm = options?.body instanceof FormData;
+  if (options?.body && !isForm) headers["Content-Type"] = "application/json";
 
   // O backend real identifica o usuário pelo JWT; o mock lê o mesmo header.
   const token = useAuthStore.getState().accessToken;
@@ -43,7 +45,11 @@ async function request<T>(
   const res = await fetch(buildUrl(path, options?.params), {
     method,
     headers,
-    body: options?.body ? JSON.stringify(options.body) : undefined,
+    body: !options?.body
+      ? undefined
+      : isForm
+        ? (options.body as FormData)
+        : JSON.stringify(options.body),
   });
 
   if (!res.ok) {
@@ -70,4 +76,6 @@ export const apiClient = {
   post: <T>(path: string, body: unknown) => request<T>("POST", path, { body }),
   patch: <T>(path: string, body: unknown) =>
     request<T>("PATCH", path, { body }),
+  put: <T>(path: string, body: unknown) => request<T>("PUT", path, { body }),
+  delete: <T>(path: string) => request<T>("DELETE", path),
 };

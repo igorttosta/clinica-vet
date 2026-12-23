@@ -13,6 +13,7 @@ import type {
 import { mockClients } from "../data/clients";
 import { mockCredentials } from "../data/credentials";
 import { mockBreeds, mockPets, mockSpecies, toPetProfile } from "../data/pets";
+import { readPhotoUpload } from "../photos";
 import { getSessionCredential, unauthorized } from "../session";
 
 const CAN_VIEW: Role[] = ["ADMIN", "ATENDENTE", "VETERINARIO"];
@@ -35,6 +36,18 @@ function today() {
   return new Date().toLocaleDateString("sv"); // YYYY-MM-DD no fuso local
 }
 
+const MAX_TEXT_LENGTH = 80;
+
+// Data "YYYY-MM-DD" que existe, não é futura e não é anterior ao nascimento do pet.
+function checkDate(value: string, label: string, birthDate: string | null): string | null {
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  if (!valid || value > today()) return `Data de ${label} inválida.`;
+  if (birthDate && value < birthDate) {
+    return `A data de ${label} não pode ser anterior ao nascimento.`;
+  }
+  return null;
+}
+
 function validatePet(data: CreatePetInput): string | null {
   if (!data.name?.trim()) return "Informe o nome do pet.";
   if (!mockSpecies.some((s) => s.id === data.speciesId)) return "Escolha a espécie.";
@@ -44,12 +57,42 @@ function validatePet(data: CreatePetInput): string | null {
       return "A raça não pertence à espécie escolhida.";
     }
   }
-  if (data.birthDate) {
-    const valid = /^\d{4}-\d{2}-\d{2}$/.test(data.birthDate);
-    if (!valid || data.birthDate > today()) return "Data de nascimento inválida.";
+
+  const birthDate = clean(data.birthDate);
+  if (birthDate) {
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(birthDate);
+    if (!valid || birthDate > today()) return "Data de nascimento inválida.";
   }
+
+  if (data.neuteredDate) {
+    if (data.neutered !== true) return "A data de castração só vale para pets castrados.";
+    const error = checkDate(data.neuteredDate, "castração", birthDate);
+    if (error) return error;
+  }
+
   if (data.microchip && !/^\d{15}$/.test(data.microchip)) {
     return "O microchip deve ter 15 dígitos.";
+  }
+  const hasChipDetails =
+    !!data.microchipImplantDate ||
+    !!clean(data.microchipLocation) ||
+    !!clean(data.microchipBrand) ||
+    data.microchipDurationYears != null;
+  if (hasChipDetails && !data.microchip) return "Informe o número do microchip.";
+
+  if (data.microchipImplantDate) {
+    const error = checkDate(data.microchipImplantDate, "implantação", birthDate);
+    if (error) return error;
+  }
+  const years = data.microchipDurationYears;
+  if (years != null && (!Number.isInteger(years) || years < 1 || years > 50)) {
+    return "A duração do chip deve ser um número inteiro de 1 a 50 anos.";
+  }
+  if (
+    (data.microchipLocation?.length ?? 0) > MAX_TEXT_LENGTH ||
+    (data.microchipBrand?.length ?? 0) > MAX_TEXT_LENGTH
+  ) {
+    return `Local e fabricante do chip aceitam até ${MAX_TEXT_LENGTH} caracteres.`;
   }
   return null;
 }
@@ -63,7 +106,14 @@ function applyFields(pet: Pet, data: CreatePetInput) {
   pet.approximateBirthDate = !!data.birthDate && data.approximateBirthDate;
   pet.color = clean(data.color);
   pet.neutered = data.neutered;
+  pet.neuteredDate = data.neutered === true ? clean(data.neuteredDate) : null;
   pet.microchip = clean(data.microchip);
+  // Os dados do chip só existem junto com o número.
+  const hasChip = !!pet.microchip;
+  pet.microchipImplantDate = hasChip ? clean(data.microchipImplantDate) : null;
+  pet.microchipLocation = hasChip ? clean(data.microchipLocation) : null;
+  pet.microchipBrand = hasChip ? clean(data.microchipBrand) : null;
+  pet.microchipDurationYears = hasChip ? (data.microchipDurationYears ?? null) : null;
   pet.notes = clean(data.notes);
 }
 
@@ -190,7 +240,12 @@ export const petHandlers = [
       approximateBirthDate: false,
       color: null,
       neutered: null,
+      neuteredDate: null,
       microchip: null,
+      microchipImplantDate: null,
+      microchipLocation: null,
+      microchipBrand: null,
+      microchipDurationYears: null,
       photoUrl: null,
       notes: null,
       active: true,
@@ -222,6 +277,42 @@ export const petHandlers = [
     pet.active = data.active;
     pet.updatedAt = new Date().toISOString();
 
+    return HttpResponse.json(toPetProfile(pet));
+  }),
+
+  // Foto: a clínica troca/remove a de qualquer pet (o tutor usa /api/me/pets/:id/photo).
+  http.put("/api/pets/:id/photo", async ({ request, params }) => {
+    await delay(600);
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    if (!CAN_EDIT.includes(session.role)) {
+      return forbidden("Seu perfil não pode alterar a foto do pet.");
+    }
+
+    const pet = mockPets.find((p) => p.id === params.id);
+    if (!pet) return new HttpResponse(null, { status: 404 });
+
+    const upload = await readPhotoUpload(request);
+    if ("error" in upload) return upload.error;
+
+    pet.photoUrl = upload.dataUrl;
+    pet.updatedAt = new Date().toISOString();
+    return HttpResponse.json(toPetProfile(pet));
+  }),
+
+  http.delete("/api/pets/:id/photo", async ({ request, params }) => {
+    await delay(400);
+    const session = getSessionCredential(request);
+    if (!session) return unauthorized();
+    if (!CAN_EDIT.includes(session.role)) {
+      return forbidden("Seu perfil não pode alterar a foto do pet.");
+    }
+
+    const pet = mockPets.find((p) => p.id === params.id);
+    if (!pet) return new HttpResponse(null, { status: 404 });
+
+    pet.photoUrl = null;
+    pet.updatedAt = new Date().toISOString();
     return HttpResponse.json(toPetProfile(pet));
   }),
 ];

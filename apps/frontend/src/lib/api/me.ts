@@ -16,4 +16,12 @@ export const meApi = {
   inactivate: (data: InactivateMyAccountInput) =>
     apiClient.post<MessageResponse>("/me/inactivate", data),
   pets: () => apiClient.get<PetProfile[]>("/me/pets"),
+  // O tutor só mexe na foto dos próprios pets; o resto do cadastro é da clínica.
+  uploadPetPhoto: (petId: string, file: File) => {
+    const form = new FormData();
+    form.append("photo", file);
+    return apiClient.put<PetProfile>(`/me/pets/${petId}/photo`, form);
+  },
+  removePetPhoto: (petId: string) =>
+    apiClient.delete<PetProfile>(`/me/pets/${petId}/photo`),
 };
