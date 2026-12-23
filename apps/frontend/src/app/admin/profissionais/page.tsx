@@ -12,7 +12,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { RequireRole } from "@/components/admin/RequireRole";
-import { ErrorState } from "@/components/admin/ErrorState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
 import { useProfessionals } from "@/hooks/useProfessionals";
 import { formatPhone } from "@/lib/masks";

@@ -1,5 +1,16 @@
 export type PetSex = "MACHO" | "FEMEA" | "NAO_INFORMADO";
 
+export interface Species {
+  id: string;
+  name: string;
+}
+
+export interface Breed {
+  id: string;
+  speciesId: string;
+  name: string;
+}
+
 export interface Pet {
   id: string;
   clientId: string;
@@ -19,4 +30,10 @@ export interface Pet {
   active: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+// Pet com espécie e raça já resolvidas (a API real devolve assim, via include).
+export interface PetProfile extends Pet {
+  species: Species;
+  breed: Breed | null;
 }

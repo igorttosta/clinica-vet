@@ -80,7 +80,7 @@ export default function CadastroPage() {
           onClick={() =>
             activate.mutate(
               { email: form.email },
-              { onSuccess: () => router.push("/") }
+              { onSuccess: () => router.push("/minha-conta") }
             )
           }
         >
