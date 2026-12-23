@@ -6,7 +6,7 @@ import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import PetsIcon from "@mui/icons-material/Pets";
-import { PetCard } from "@/components/client/PetCard";
+import { PetCard } from "@/components/pets/PetCard";
 import { ErrorState } from "@/components/common/ErrorState";
 import { useMyPets } from "@/hooks/useMyPets";
 
@@ -34,7 +34,7 @@ export default function MeusPetsPage() {
           <PetsIcon color="disabled" fontSize="large" />
           <Typography>Você ainda não tem pets cadastrados.</Typography>
           <Typography variant="body2" color="text.secondary">
-            Seus pets aparecerão aqui assim que forem cadastrados.
+            Os pets são cadastrados pela nossa equipe na clínica. Assim que o seu for cadastrado, ele aparece aqui.
           </Typography>
         </Paper>
       )}

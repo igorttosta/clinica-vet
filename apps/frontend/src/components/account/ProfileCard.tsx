@@ -11,6 +11,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import EditIcon from "@mui/icons-material/Edit";
 import type { Address, AuthUser } from "shared-types";
+import { InfoField } from "@/components/common/InfoField";
 import { useUpdateMyProfile } from "@/hooks/useUpdateMyProfile";
 import { formatAddress, formatDate } from "@/lib/format";
 import { formatCep, formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
@@ -45,17 +46,6 @@ export function ProfileCard({ user }: { user: AuthUser }) {
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <Box>
-      <Typography variant="caption" color="text.secondary" component="div">
-        {label}
-      </Typography>
-      <Typography>{value}</Typography>
-    </Box>
-  );
-}
-
 function ProfileView({ user, onEdit }: { user: AuthUser; onEdit: () => void }) {
   return (
     <Paper variant="outlined" className="p-4 sm:p-6">
@@ -70,25 +60,25 @@ function ProfileView({ user, onEdit }: { user: AuthUser; onEdit: () => void }) {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Field label="Nome completo" value={user.name} />
+          <InfoField label="Nome completo" value={user.name} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Field label="E-mail" value={user.email} />
+          <InfoField label="E-mail" value={user.email} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Field label="CPF" value={formatCpf(user.cpf)} />
+          <InfoField label="CPF" value={formatCpf(user.cpf)} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Field label="Data de nascimento" value={formatDate(user.birthDate)} />
+          <InfoField label="Data de nascimento" value={formatDate(user.birthDate)} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <Field
+          <InfoField
             label="Telefone"
             value={user.phone ? formatPhone(user.phone) : "Não informado"}
           />
         </Grid>
         <Grid size={12}>
-          <Field label="Endereço" value={formatAddress(user.address) ?? "Não informado"} />
+          <InfoField label="Endereço" value={formatAddress(user.address) ?? "Não informado"} />
         </Grid>
       </Grid>
     </Paper>

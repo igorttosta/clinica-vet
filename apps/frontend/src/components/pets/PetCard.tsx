@@ -1,26 +1,21 @@
+import type { ReactNode } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import PetsIcon from "@mui/icons-material/Pets";
-import type { PetProfile, PetSex } from "shared-types";
+import type { PetProfile } from "shared-types";
 import { formatAge } from "@/lib/format";
+import { neuteredLabel, sexLabel, speciesAndBreed } from "@/lib/pets";
 
-function sexLabel(sex: PetSex): string | null {
-  if (sex === "MACHO") return "Macho";
-  if (sex === "FEMEA") return "Fêmea";
-  return null;
+interface Props {
+  pet: PetProfile;
+  // Botões da equipe (ex.: editar). Na área do cliente fica vazio.
+  actions?: ReactNode;
 }
 
-function neuteredLabel(pet: PetProfile): string | null {
-  if (pet.neutered === null) return null;
-  const female = pet.sex === "FEMEA";
-  if (pet.neutered) return female ? "Castrada" : "Castrado";
-  return female ? "Não castrada" : "Não castrado";
-}
-
-export function PetCard({ pet }: { pet: PetProfile }) {
+export function PetCard({ pet, actions }: Props) {
   const chips = [
     sexLabel(pet.sex),
     formatAge(pet.birthDate, pet.approximateBirthDate),
@@ -28,22 +23,31 @@ export function PetCard({ pet }: { pet: PetProfile }) {
   ].filter((label): label is string => !!label);
 
   return (
-    <Paper variant="outlined" className="flex h-full flex-col gap-3 p-4">
+    <Paper
+      variant="outlined"
+      className="flex h-full flex-col gap-3 p-4"
+      sx={{ opacity: pet.active ? 1 : 0.7 }}
+    >
       <Box className="flex items-center gap-3">
-        <Avatar src={pet.photoUrl ?? undefined} sx={{ bgcolor: "primary.main", width: 48, height: 48 }}>
+        <Avatar
+          src={pet.photoUrl ?? undefined}
+          sx={{ bgcolor: "primary.main", width: 48, height: 48 }}
+        >
           <PetsIcon />
         </Avatar>
-        <Box className="min-w-0">
+        <Box className="min-w-0 flex-1">
           <Typography variant="h6" component="h3" noWrap>
             {pet.name}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {[pet.species.name, pet.breed?.name].filter(Boolean).join(" · ")}
+            {speciesAndBreed(pet)}
           </Typography>
         </Box>
+        {actions}
       </Box>
 
       <Box className="flex flex-wrap gap-1">
+        {!pet.active && <Chip label="Inativo" size="small" color="warning" />}
         {chips.map((label) => (
           <Chip key={label} label={label} size="small" variant="outlined" />
         ))}
@@ -53,6 +57,11 @@ export function PetCard({ pet }: { pet: PetProfile }) {
         {pet.color && (
           <Typography variant="caption" color="text.secondary" component="div">
             Pelagem/cor: {pet.color}
+          </Typography>
+        )}
+        {pet.microchip && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            Microchip: {pet.microchip}
           </Typography>
         )}
         <Typography variant="caption" color="text.secondary" component="div">

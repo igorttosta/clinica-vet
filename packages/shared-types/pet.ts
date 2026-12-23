@@ -37,3 +37,22 @@ export interface PetProfile extends Pet {
   species: Species;
   breed: Breed | null;
 }
+
+// Campos que a clínica preenche ao cadastrar um pet.
+// petNumber, publicCode e clientId são definidos pelo sistema/rota.
+export interface CreatePetInput {
+  name: string;
+  speciesId: string;
+  breedId: string | null;
+  sex: PetSex;
+  birthDate: string | null;
+  approximateBirthDate: boolean;
+  color: string | null;
+  neutered: boolean | null;
+  microchip: string | null;
+  notes: string | null;
+}
+
+export interface UpdatePetInput extends CreatePetInput {
+  active: boolean;
+}
