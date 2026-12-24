@@ -1,11 +1,17 @@
 import type {
   AuthUser,
+  AvailabilitySlot,
+  BookingService,
   ChangePasswordInput,
+  CreateAppointmentInput,
   InactivateMyAccountInput,
   MessageResponse,
+  MyAppointment,
+  MyBookingStatus,
   PetProfile,
   UpdateMyProfileInput,
 } from "shared-types";
+import type { AvailabilityParams } from "./appointments";
 import { apiClient } from "./base";
 
 export const meApi = {
@@ -25,4 +31,17 @@ export const meApi = {
   },
   removePetPhoto: (petId: string) =>
     apiClient.delete<PetProfile>(`/me/pets/${petId}/photo`),
+
+  // ── Agendamentos ──
+  appointments: () => apiClient.get<MyAppointment[]>("/me/appointments"),
+  bookingStatus: () => apiClient.get<MyBookingStatus>("/me/booking-status"),
+  bookingServices: () => apiClient.get<BookingService[]>("/me/booking/services"),
+  bookingSlots: (params: AvailabilityParams) =>
+    apiClient.get<AvailabilitySlot[]>("/me/booking/slots", { params: { ...params } }),
+  book: (data: CreateAppointmentInput) =>
+    apiClient.post<MyAppointment>("/me/appointments", data),
+  confirmAppointment: (id: string) =>
+    apiClient.post<MyAppointment>(`/me/appointments/${id}/confirm`, {}),
+  cancelAppointment: (id: string, reason: string) =>
+    apiClient.post<MyAppointment>(`/me/appointments/${id}/cancel`, { reason }),
 };

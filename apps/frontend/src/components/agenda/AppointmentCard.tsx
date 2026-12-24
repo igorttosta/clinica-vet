@@ -72,6 +72,9 @@ export function AppointmentCard({
           {appointment.blockedBy && (
             <Chip size="small" color="warning" label={`Bloqueio: ${appointment.blockedBy}`} />
           )}
+          {appointment.origin === "SITE" && (
+            <Chip size="small" variant="outlined" label="Marcado pelo site" />
+          )}
           {appointment.warned && <Chip size="small" color="error" label="Gerou advertência" />}
         </>
       }
@@ -85,6 +88,7 @@ export function AppointmentCard({
               <MuiLink href={`tel:${ownerPhone}`}>{formatPhone(ownerPhone)}</MuiLink>
             ),
           },
+          { label: "Recado do cliente", value: appointment.clientNotes },
           { label: "Observações", value: appointment.notes },
           { label: "Motivo do cancelamento", value: appointment.cancellationReason },
         ]}

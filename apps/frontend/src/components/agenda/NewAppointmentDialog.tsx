@@ -3,15 +3,12 @@
 import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import Autocomplete from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
-import FormHelperText from "@mui/material/FormHelperText";
 import Grid from "@mui/material/Grid";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 import type { AppointmentDetails, PetListItem } from "shared-types";
+import { SlotPicker } from "@/components/agenda/SlotPicker";
 import { RegisterClientFlow } from "@/components/clients/RegisterClientFlow";
 import { emptyToNull, Field } from "@/components/pets/record/Field";
 import { FormBody, FormDialog } from "@/components/pets/record/FormDialog";
@@ -21,7 +18,6 @@ import { useClient } from "@/hooks/useClient";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePets } from "@/hooks/usePets";
 import { useProfessionals } from "@/hooks/useProfessionals";
-import { formatTime } from "@/lib/appointments";
 import { todayDateOnly } from "@/lib/clinical";
 
 const ANY = "qualquer";
@@ -202,46 +198,14 @@ function AppointmentForm({ initialDate, onClose, onCreated }: Omit<Props, "open"
           ))}
         </Field>
 
-        <Grid size={12}>
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-            Horários livres
-          </Typography>
-          {!service || !date ? (
-            <Typography variant="body2" color="text.secondary">
-              Escolha o serviço e o dia.
-            </Typography>
-          ) : availability.isPending ? (
-            <CircularProgress size={24} />
-          ) : availability.isError ? (
-            <Alert severity="error">Erro ao buscar os horários.</Alert>
-          ) : availability.data.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              {emptyReason}
-            </Typography>
-          ) : (
-            <Box
-              role="group"
-              aria-label="Horários livres"
-              className="flex flex-wrap gap-1"
-              sx={{ maxHeight: 180, overflowY: "auto" }}
-            >
-              {availability.data.map((s) => (
-                <Button
-                  key={s.startsAt}
-                  size="small"
-                  variant={s.startsAt === startsAt ? "contained" : "outlined"}
-                  aria-pressed={s.startsAt === startsAt}
-                  onClick={() => setStartsAt(s.startsAt)}
-                >
-                  {formatTime(s.startsAt)}
-                </Button>
-              ))}
-            </Box>
-          )}
-          {submitted && service && !slot && (
-            <FormHelperText error>Escolha um horário.</FormHelperText>
-          )}
-        </Grid>
+        <SlotPicker
+          query={availability}
+          ready={!!service && !!date}
+          value={startsAt}
+          onChange={setStartsAt}
+          emptyText={emptyReason}
+          error={submitted && service && !slot ? "Escolha um horário." : undefined}
+        />
 
         <Field
           label="Observações internas"

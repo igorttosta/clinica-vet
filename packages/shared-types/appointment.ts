@@ -6,6 +6,8 @@ export type AppointmentStatus =
   | "CANCELADO"
   | "NAO_COMPARECEU";
 
+export type AppointmentOrigin = "RECEPCAO" | "SITE";
+
 export interface Appointment {
   id: string;
   clientId: string;
@@ -16,7 +18,9 @@ export interface Appointment {
   startsAt: string;
   endsAt: string;
   status: AppointmentStatus;
+  origin: AppointmentOrigin;
   notes: string | null; // observações internas, não vão para o cliente
+  clientNotes: string | null; // recado do cliente ao marcar pelo site
   cancellationReason: string | null;
   cancelledAt: string | null;
   warned: boolean; // gerou advertência ao cliente
@@ -70,4 +74,35 @@ export interface ClientBookingStatus {
   activeWarnings: number; // contam para o próximo bloqueio
   warningLimit: number;
   blockedUntil: string | null; // sem marcar pelo site até essa data
+}
+
+// ── Área do cliente ──
+
+// O que o tutor vê do próprio agendamento (sem observações internas).
+export interface MyAppointment {
+  id: string;
+  petId: string;
+  petName: string;
+  serviceName: string;
+  professionalName: string;
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  clientNotes: string | null;
+  cancellationReason: string | null;
+}
+
+// Serviço disponível no site, com quem pode realizar (só nome: sem dados pessoais).
+export interface BookingService {
+  id: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  professionals: { id: string; name: string }[];
+}
+
+export interface MyBookingStatus {
+  activeWarnings: number;
+  warningLimit: number;
+  blockedUntil: string | null;
 }

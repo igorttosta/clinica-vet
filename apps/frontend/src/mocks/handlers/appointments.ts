@@ -2,6 +2,7 @@ import { http, HttpResponse, delay } from "msw";
 import type {
   Appointment,
   AppointmentDetails,
+  AppointmentOrigin,
   ClientBookingStatus,
   CreateAppointmentInput,
   Role,
@@ -86,11 +87,12 @@ function toDetails(appointment: Appointment): AppointmentDetails {
 
 const byStart = (a: Appointment, b: Appointment) => a.startsAt.localeCompare(b.startsAt);
 
-function availabilityContext(
+export function availabilityContext(
   service: Service,
   date: string,
   petId: string | undefined,
-  professionalId: string | null
+  professionalId: string | null,
+  notBefore = Date.now() - LATE_TOLERANCE_MINUTES * MINUTE
 ): AvailabilityContext {
   const weekday = new Date(`${date}T12:00:00`).getDay();
   return {
@@ -127,11 +129,11 @@ function availabilityContext(
         start: Date.parse(a.startsAt),
         end: Date.parse(a.endsAt),
       })),
-    notBefore: Date.now() - LATE_TOLERANCE_MINUTES * MINUTE,
+    notBefore,
   };
 }
 
-function bookingStatus(clientId: string): ClientBookingStatus {
+export function bookingStatus(clientId: string): ClientBookingStatus {
   const own = mockWarnings.filter((w) => w.clientId === clientId);
   const until = mockBookingBlocks[clientId];
   return {
@@ -165,6 +167,57 @@ function addWarning(appointment: Appointment, reason: string, author: string): s
   active.forEach((w) => (w.consumed = true));
   mockBookingBlocks[appointment.clientId] = until.toISOString();
   return mockBookingBlocks[appointment.clientId];
+}
+
+export const SLOT_TAKEN = "Esse horário não está mais livre.";
+
+// Grava o agendamento se o horário ainda estiver livre (recepção e site).
+export function createAppointment(
+  context: AvailabilityContext,
+  data: {
+    pet: { id: string; clientId: string };
+    service: Service;
+    start: number;
+    origin: AppointmentOrigin;
+    notes: string | null;
+    clientNotes: string | null;
+  }
+): Appointment | null {
+  const { pet, service, start } = data;
+  const slot = { start, end: start + service.durationMinutes * MINUTE };
+  const free = freeProfessionals(slot, context);
+  if (free.length === 0) return null;
+
+  // "Qualquer profissional": quem tem menos atendimentos no dia.
+  const load = (id: string) =>
+    context.busy.filter((a) => a.professionalId === id && toDateOnly(a.start) === context.date)
+      .length;
+  const professionalId = [...free].sort((a, b) => load(a) - load(b))[0];
+
+  // Marcado em cima da hora não dá mais para pedir confirmação: nasce confirmado.
+  const notice = mockClinicSettings.confirmationNoticeMinutes * MINUTE;
+  const now = new Date().toISOString();
+  const appointment: Appointment = {
+    id: `apt-${crypto.randomUUID()}`,
+    clientId: pet.clientId,
+    petId: pet.id,
+    serviceId: service.id,
+    professionalId,
+    box: service.requiresBox ? freeBox(slot, context) : null,
+    startsAt: new Date(slot.start).toISOString(),
+    endsAt: new Date(slot.end).toISOString(),
+    status: start - Date.now() <= notice ? "CONFIRMADO" : "PENDENTE",
+    origin: data.origin,
+    notes: data.notes,
+    clientNotes: data.clientNotes,
+    cancellationReason: null,
+    cancelledAt: null,
+    warned: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  mockAppointments.push(appointment);
+  return appointment;
 }
 
 export const appointmentHandlers = [
@@ -235,43 +288,11 @@ export const appointmentHandlers = [
     const notes = input.notes?.trim() || null;
     if (notes && notes.length > 500) return badRequest("As observações aceitam até 500 caracteres.");
 
-    const slot = { start, end: start + service.durationMinutes * MINUTE };
-    const context = availabilityContext(
-      service,
-      toDateOnly(start),
-      pet.id,
-      input.professionalId
+    const appointment = createAppointment(
+      availabilityContext(service, toDateOnly(start), pet.id, input.professionalId),
+      { pet, service, start, origin: "RECEPCAO", notes, clientNotes: null }
     );
-    const free = freeProfessionals(slot, context);
-    if (free.length === 0) return respond(409, "Esse horário não está mais livre.");
-
-    // "Qualquer profissional": quem tem menos atendimentos no dia.
-    const load = (id: string) =>
-      context.busy.filter((a) => a.professionalId === id && toDateOnly(a.start) === context.date)
-        .length;
-    const professionalId = [...free].sort((a, b) => load(a) - load(b))[0];
-
-    // Marcado em cima da hora não dá mais para pedir confirmação: nasce confirmado.
-    const notice = mockClinicSettings.confirmationNoticeMinutes * MINUTE;
-    const now = new Date().toISOString();
-    const appointment: Appointment = {
-      id: `apt-${crypto.randomUUID()}`,
-      clientId: pet.clientId,
-      petId: pet.id,
-      serviceId: service.id,
-      professionalId,
-      box: service.requiresBox ? freeBox(slot, context) : null,
-      startsAt: new Date(slot.start).toISOString(),
-      endsAt: new Date(slot.end).toISOString(),
-      status: start - Date.now() <= notice ? "CONFIRMADO" : "PENDENTE",
-      notes,
-      cancellationReason: null,
-      cancelledAt: null,
-      warned: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    mockAppointments.push(appointment);
+    if (!appointment) return respond(409, SLOT_TAKEN);
     return HttpResponse.json(toDetails(appointment), { status: 201 });
   }),
 

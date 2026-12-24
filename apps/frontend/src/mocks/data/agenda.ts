@@ -33,14 +33,17 @@ export const mockClinicSettings: ClinicSettings = {
   cancellationNoticeMinutes: 60,
   warningLimit: 3,
   blockDays: 30,
+  onlineMinAdvanceMinutes: 120,
+  onlineMaxAdvanceDays: 60,
+  phone: "1133334444",
 };
 
 export const mockServices: Service[] = [
-  { id: "srv-consulta", name: "Consulta", type: "CONSULTA", description: null, durationMinutes: 30, professionalTypes: ["VETERINARIO"], requiresBox: false, active: true },
-  { id: "srv-vacina", name: "Vacinação", type: "VACINACAO", description: null, durationMinutes: 15, professionalTypes: ["VETERINARIO"], requiresBox: false, active: true },
-  { id: "srv-banho", name: "Banho", type: "BANHO", description: null, durationMinutes: 60, professionalTypes: ["BANHISTA", "TOSADOR"], requiresBox: true, active: true },
-  { id: "srv-tosa", name: "Tosa", type: "TOSA", description: null, durationMinutes: 90, professionalTypes: ["TOSADOR"], requiresBox: true, active: true },
-  { id: "srv-banho-tosa", name: "Banho e tosa", type: "TOSA", description: null, durationMinutes: 120, professionalTypes: ["TOSADOR"], requiresBox: true, active: true },
+  { id: "srv-consulta", name: "Consulta", type: "CONSULTA", description: null, durationMinutes: 30, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
+  { id: "srv-vacina", name: "Vacinação", type: "VACINACAO", description: null, durationMinutes: 15, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
+  { id: "srv-banho", name: "Banho", type: "BANHO", description: null, durationMinutes: 60, professionalTypes: ["BANHISTA", "TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
+  { id: "srv-tosa", name: "Tosa", type: "TOSA", description: null, durationMinutes: 90, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
+  { id: "srv-banho-tosa", name: "Banho e tosa", type: "TOSA", description: null, durationMinutes: 120, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
 ];
 
 export const mockSchedules: ProfessionalSchedule[] = [

@@ -23,6 +23,8 @@ function seed(
   return {
     id,
     box: null,
+    origin: "RECEPCAO",
+    clientNotes: null,
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + minutes * MINUTE).toISOString(),
     notes: null,
@@ -37,6 +39,7 @@ function seed(
 
 const first = weekday(0);
 const second = weekday(1);
+const third = weekday(2);
 
 export const mockAppointments: Appointment[] = [
   seed("apt-0001", [first, "09:00", 30], {
@@ -68,6 +71,16 @@ export const mockAppointments: Appointment[] = [
     serviceId: "srv-vacina",
     professionalId: "prof-0001",
     status: "PENDENTE",
+  }),
+  seed("apt-0005", [third, "10:00", 60], {
+    clientId: "cli-0001",
+    petId: "pet-0001",
+    serviceId: "srv-banho",
+    professionalId: "prof-0002",
+    status: "PENDENTE",
+    box: 1,
+    origin: "SITE",
+    clientNotes: "Ele tem medo de barulho.",
   }),
 ];
 
