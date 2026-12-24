@@ -17,6 +17,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import type { CreatePetInput, PetProfile } from "shared-types";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
 import { RequireRole } from "@/components/admin/RequireRole";
+import { BookingStatusPanel } from "@/components/clients/BookingStatusPanel";
 import { DataView } from "@/components/common/DataView";
 import { ErrorState } from "@/components/common/ErrorState";
 import { InfoField } from "@/components/common/InfoField";
@@ -153,6 +154,8 @@ function ClienteDetalhe() {
           )}
         </Grid>
       </Paper>
+
+      <BookingStatusPanel clientId={id} />
 
       <Box className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Typography variant="h5" component="h2">

@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import MenuItem from "@mui/material/MenuItem";
 import MuiLink from "@mui/material/Link";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import AddIcon from "@mui/icons-material/Add";
 import type { ClientProfile } from "shared-types";
 import { useClients } from "@/hooks/useClients";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -16,6 +19,7 @@ import { useViewMode } from "@/hooks/useViewMode";
 import { formatCpf } from "@/lib/masks";
 import { useAuthStore } from "@/store/authStore";
 import { RequireRole } from "@/components/admin/RequireRole";
+import { RegisterClientFlow } from "@/components/clients/RegisterClientFlow";
 import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
 import { ConfirmWithPasswordDialog } from "@/components/common/ConfirmWithPasswordDialog";
@@ -40,6 +44,8 @@ function ClientesList() {
   const currentUser = useAuthStore((s) => s.user);
   const updateStatus = useUpdateClientStatus();
   const [view, setView] = useViewMode("clientes");
+  const [registering, setRegistering] = useState(false);
+  const router = useRouter();
 
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null);
   const [newStatus, setNewStatus] = useState<"ATIVO" | "BLOQUEADO">("ATIVO");
@@ -82,7 +88,17 @@ function ClientesList() {
 
   return (
     <Box>
-      <PageHeader title="Clientes" actions={<ViewToggle value={view} onChange={setView} />} />
+      <PageHeader
+        title="Clientes"
+        actions={
+          <Box className="flex items-center gap-2">
+            <ViewToggle value={view} onChange={setView} />
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setRegistering(true)}>
+              Novo cliente
+            </Button>
+          </Box>
+        }
+      />
 
       <Box className="mb-6 flex w-full items-center gap-2 sm:w-80">
         <TextField
@@ -143,6 +159,13 @@ function ClientesList() {
         <Typography color="text.secondary">
           Nenhum cliente encontrado.
         </Typography>
+      )}
+
+      {registering && (
+        <RegisterClientFlow
+          onCancel={() => setRegistering(false)}
+          onDone={(client) => router.push(`/admin/clientes/${client.id}`)}
+        />
       )}
 
       <ConfirmWithPasswordDialog

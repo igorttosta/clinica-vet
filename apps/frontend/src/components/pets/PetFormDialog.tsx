@@ -29,6 +29,7 @@ interface Props {
   open: boolean;
   pet: PetProfile | null; // null = cadastrar novo; preenchido = editar
   ownerName?: string;
+  notice?: string; // aviso no topo (ex.: cliente recém-cadastrado)
   isPending: boolean;
   errorMessage?: string | null;
   // "active" só vale na edição; ao cadastrar o pet nasce ativo.
@@ -150,6 +151,7 @@ function Section({ children }: { children: ReactNode }) {
 function PetForm({
   pet,
   ownerName,
+  notice,
   isPending,
   errorMessage,
   onSubmit,
@@ -251,6 +253,7 @@ function PetForm({
       </DialogTitle>
 
       <DialogContent>
+        {notice && <Alert severity="success">{notice}</Alert>}
         <Grid container spacing={2} className="pt-2">
           <Grid size={12} className="flex items-center gap-4">
             <PetAvatar

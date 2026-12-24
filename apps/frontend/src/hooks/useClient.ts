@@ -8,5 +8,6 @@ export function useClient(id: string) {
   return useQuery({
     queryKey: ["clients", "detail", id],
     queryFn: () => clientsApi.getById(id),
+    enabled: !!id,
   });
 }

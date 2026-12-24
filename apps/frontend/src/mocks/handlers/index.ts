@@ -6,6 +6,7 @@ import { meHandlers } from "./me";
 import { petHandlers } from "./pets";
 import { clinicalHandlers } from "./clinical";
 import { agendaHandlers } from "./agenda";
+import { appointmentHandlers } from "./appointments";
 
 export const handlers = [
   ...authHandlers,
@@ -13,6 +14,7 @@ export const handlers = [
   ...petHandlers,
   ...clinicalHandlers,
   ...agendaHandlers,
+  ...appointmentHandlers,
   ...clientHandlers,
   ...userHandlers,
   ...professionalHandlers,
