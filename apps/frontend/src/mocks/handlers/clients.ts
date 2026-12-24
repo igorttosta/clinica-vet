@@ -58,12 +58,28 @@ export const clientHandlers = [
     const data = (await request.json()) as CreateClientInput;
     const now = new Date().toISOString();
 
+    const name = data.name?.trim();
+    const email = data.email?.trim().toLowerCase();
+    const cpf = (data.cpf ?? "").replace(/\D/g, "");
+    const invalid = !name
+      ? "Informe o nome."
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? "")
+        ? "Informe um e-mail válido."
+        : cpf.length !== 11
+          ? "O CPF deve ter 11 números."
+          : mockCredentials.some((c) => c.cpf === cpf)
+            ? "Já existe um cadastro com esse CPF."
+            : mockCredentials.some((c) => c.email.toLowerCase() === email)
+              ? "Já existe um cadastro com esse e-mail."
+              : null;
+    if (invalid) return HttpResponse.json({ message: invalid }, { status: 400 });
+
     const userId = crypto.randomUUID();
     mockCredentials.push({
       id: userId,
-      name: data.name,
-      email: data.email,
-      cpf: data.cpf,
+      name,
+      email,
+      cpf,
       birthDate: data.birthDate ?? null,
       phone: data.phone ?? null,
       address: {
