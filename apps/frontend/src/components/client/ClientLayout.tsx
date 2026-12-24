@@ -11,6 +11,7 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import EventIcon from "@mui/icons-material/Event";
 import PersonIcon from "@mui/icons-material/Person";
 import PetsIcon from "@mui/icons-material/Pets";
 import { SessionControls } from "@/components/common/SessionControls";
@@ -20,6 +21,7 @@ import { canAccessAdminArea } from "@/lib/permissions";
 const TABS = [
   { href: "/minha-conta", label: "Meus dados", icon: <PersonIcon /> },
   { href: "/minha-conta/pets", label: "Meus pets", icon: <PetsIcon /> },
+  { href: "/minha-conta/agendamentos", label: "Agendamentos", icon: <EventIcon /> },
 ];
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
@@ -74,7 +76,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 value={tab.href}
                 label={tab.label}
                 icon={tab.icon}
-                iconPosition="start"
+                iconPosition="top"
+                sx={{ px: 0.5, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}
               />
             ))}
           </Tabs>

@@ -72,3 +72,35 @@ export function allowedTransitions(
   next.push("CANCELADO");
   return next;
 }
+
+// O cliente confirma pelo site só dentro do prazo; depois, apenas a recepção.
+export function clientCanConfirm(
+  appointment: Pick<Appointment, "status" | "startsAt">,
+  noticeMinutes: number,
+  now = Date.now()
+): boolean {
+  return (
+    appointment.status === "PENDENTE" &&
+    now < Date.parse(appointment.startsAt) - noticeMinutes * MINUTE
+  );
+}
+
+// Ainda dá para o cliente resolver pelo site: marcado e não em cima da hora.
+export function clientCanCancel(
+  appointment: Pick<Appointment, "status" | "startsAt">,
+  noticeMinutes: number,
+  now = Date.now()
+): boolean {
+  return (
+    (appointment.status === "PENDENTE" || appointment.status === "CONFIRMADO") &&
+    !isLateCancellation(appointment.startsAt, noticeMinutes, now)
+  );
+}
+
+export const isUpcoming = (
+  appointment: Pick<Appointment, "status" | "endsAt">,
+  now = Date.now()
+) =>
+  appointment.status === "EM_ATENDIMENTO" ||
+  ((appointment.status === "PENDENTE" || appointment.status === "CONFIRMADO") &&
+    Date.parse(appointment.endsAt) >= now);

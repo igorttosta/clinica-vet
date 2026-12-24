@@ -12,6 +12,7 @@ import type { ClinicSettings } from "shared-types";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Field, FormSection } from "@/components/pets/record/Field";
 import { useClinicSettings, useSaveClinicSettings } from "@/hooks/useAgendaConfig";
+import { formatPhone, onlyDigits } from "@/lib/masks";
 import { dayHoursError } from "@/lib/schedule";
 import { WeekHoursEditor } from "./WeekHoursEditor";
 
@@ -21,6 +22,8 @@ const NUMBER_FIELDS = [
   { key: "cancellationNoticeMinutes", label: "Cancelar pelo site até", min: 0, max: 2880, unit: "min antes", help: "Depois disso, o cancelamento é só pela recepção." },
   { key: "warningLimit", label: "Limite de advertências", min: 1, max: 20, unit: undefined, help: "Ao atingir, o cliente fica sem marcar pelo site." },
   { key: "blockDays", label: "Duração do bloqueio", min: 1, max: 365, unit: "dias", help: "Tempo sem marcar pelo site." },
+  { key: "onlineMinAdvanceMinutes", label: "Antecedência mínima pelo site", min: 0, max: 10080, unit: "min", help: "Em cima da hora, só pela recepção." },
+  { key: "onlineMaxAdvanceDays", label: "Marcar pelo site até", min: 1, max: 365, unit: "dias", help: "Quanto à frente o cliente enxerga a agenda." },
 ] as const;
 
 type NumberKey = (typeof NUMBER_FIELDS)[number]["key"];
@@ -51,7 +54,10 @@ function ClinicForm({ initial }: { initial: ClinicSettings }) {
         string
       >
   );
+  const [phone, setPhone] = useState(initial.phone ?? "");
   const [submitted, setSubmitted] = useState(false);
+  const phoneError =
+    phone && phone.length < 10 ? "Informe o telefone com DDD." : undefined;
 
   const numberError = (field: (typeof NUMBER_FIELDS)[number]) => {
     const value = Number(numbers[field.key]);
@@ -64,6 +70,7 @@ function ClinicForm({ initial }: { initial: ClinicSettings }) {
     event.preventDefault();
     setSubmitted(true);
     if (hours.some((d) => dayHoursError(d)) || NUMBER_FIELDS.some((f) => numberError(f))) return;
+    if (phoneError) return;
     save.mutate({
       openingHours: hours,
       boxCount: Number(numbers.boxCount),
@@ -71,6 +78,9 @@ function ClinicForm({ initial }: { initial: ClinicSettings }) {
       cancellationNoticeMinutes: Number(numbers.cancellationNoticeMinutes),
       warningLimit: Number(numbers.warningLimit),
       blockDays: Number(numbers.blockDays),
+      onlineMinAdvanceMinutes: Number(numbers.onlineMinAdvanceMinutes),
+      onlineMaxAdvanceDays: Number(numbers.onlineMaxAdvanceDays),
+      phone: phone || null,
     });
   };
 
@@ -107,10 +117,22 @@ function ClinicForm({ initial }: { initial: ClinicSettings }) {
               helperText={field.help}
               unit={field.unit}
               inputMode="numeric"
-              maxLength={4}
+              maxLength={5}
               required
             />
           ))}
+          <Field
+            size={6}
+            label="Telefone da recepção"
+            value={formatPhone(phone)}
+            onChange={(value) => {
+              setPhone(onlyDigits(value).slice(0, 11));
+              save.reset();
+            }}
+            error={submitted ? phoneError : undefined}
+            helperText="Aparece para o cliente quando ele precisa ligar."
+            inputMode="numeric"
+          />
         </Grid>
       </Paper>
 

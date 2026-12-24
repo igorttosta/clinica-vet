@@ -20,6 +20,9 @@ export interface ClinicSettings {
   cancellationNoticeMinutes: number; // depois disso, cancelar só pela recepção
   warningLimit: number; // advertências até bloquear o agendamento pelo site
   blockDays: number; // duração do bloqueio
+  onlineMinAdvanceMinutes: number; // pelo site, só marca com essa antecedência
+  onlineMaxAdvanceDays: number; // e até tantos dias à frente
+  phone: string | null; // telefone da recepção, mostrado ao cliente
 }
 
 export type ServiceType = "CONSULTA" | "VACINACAO" | "BANHO" | "TOSA" | "OUTRO";
@@ -32,6 +35,7 @@ export interface Service {
   durationMinutes: number;
   professionalTypes: ProfessionalType[]; // quem pode realizar
   requiresBox: boolean; // ocupa um box além do profissional
+  onlineBooking: boolean; // o cliente pode marcar pelo site
   active: boolean;
 }
 

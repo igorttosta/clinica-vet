@@ -24,6 +24,7 @@ const describe = (service: Service) =>
     `${service.durationMinutes} min`,
     service.professionalTypes.map((t) => PROFESSIONAL_TYPE_LABELS[t]).join(" ou "),
     service.requiresBox && "usa box",
+    !service.onlineBooking && "só pela recepção",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -90,6 +91,7 @@ function ServiceForm({
       BANHISTA: does("BANHISTA"),
       TOSADOR: does("TOSADOR"),
       requiresBox: item?.requiresBox ?? false,
+      onlineBooking: item?.onlineBooking ?? true,
       active: item?.active ?? true,
     },
     (values) => {
@@ -121,6 +123,7 @@ function ServiceForm({
       durationMinutes: Number(form.values.duration),
       professionalTypes: PROFESSIONALS.filter((t) => form.values[t]),
       requiresBox: form.values.requiresBox,
+      onlineBooking: form.values.onlineBooking,
       active: form.values.active,
     });
 
@@ -200,6 +203,15 @@ function ServiceForm({
             />
           }
           label="Ocupa um box"
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.values.onlineBooking}
+              onChange={(event) => form.set("onlineBooking", event.target.checked)}
+            />
+          }
+          label="Pode ser marcado pelo site"
         />
       </Grid>
 

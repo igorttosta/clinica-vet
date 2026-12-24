@@ -97,6 +97,7 @@ function parseService(input: ServiceInput, ownId?: string): { error: string } | 
       durationMinutes: input.durationMinutes,
       professionalTypes: [...new Set(types)],
       requiresBox: input.requiresBox === true,
+      onlineBooking: input.onlineBooking !== false,
       active: input.active !== false,
     },
   };
@@ -134,6 +135,16 @@ export const agendaHandlers = [
       return badRequest("O limite de advertências vai de 1 a 20.");
     }
     if (!isInteger(input.blockDays, 1, 365)) return badRequest("O bloqueio vai de 1 a 365 dias.");
+    if (!isInteger(input.onlineMinAdvanceMinutes, 0, 10080)) {
+      return badRequest("A antecedência pelo site vai de 0 a 10080 minutos.");
+    }
+    if (!isInteger(input.onlineMaxAdvanceDays, 1, 365)) {
+      return badRequest("O agendamento pelo site vai de 1 a 365 dias à frente.");
+    }
+    const phone = input.phone?.replace(/\D/g, "") || null;
+    if (phone && (phone.length < 10 || phone.length > 11)) {
+      return badRequest("Telefone inválido. Use DDD + número.");
+    }
 
     Object.assign(mockClinicSettings, {
       openingHours: week.days,
@@ -142,6 +153,9 @@ export const agendaHandlers = [
       cancellationNoticeMinutes: input.cancellationNoticeMinutes,
       warningLimit: input.warningLimit,
       blockDays: input.blockDays,
+      onlineMinAdvanceMinutes: input.onlineMinAdvanceMinutes,
+      onlineMaxAdvanceDays: input.onlineMaxAdvanceDays,
+      phone,
     });
     return HttpResponse.json(mockClinicSettings);
   }),
