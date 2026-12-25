@@ -8,6 +8,7 @@ import { clinicalHandlers } from "./clinical";
 import { agendaHandlers } from "./agenda";
 import { appointmentHandlers } from "./appointments";
 import { myAppointmentHandlers } from "./myAppointments";
+import { dashboardHandlers } from "./dashboard";
 
 export const handlers = [
   ...authHandlers,
@@ -17,6 +18,7 @@ export const handlers = [
   ...clinicalHandlers,
   ...agendaHandlers,
   ...appointmentHandlers,
+  ...dashboardHandlers,
   ...clientHandlers,
   ...userHandlers,
   ...professionalHandlers,
