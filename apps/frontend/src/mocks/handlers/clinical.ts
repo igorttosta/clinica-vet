@@ -18,6 +18,7 @@ import {
   type PetConditionInput,
   type PetExam,
   type PetExamInput,
+  type PetHealthReport,
   type PetMedication,
   type PetMedicationInput,
   type PetVaccine,
@@ -31,6 +32,7 @@ import {
   type VeterinarianRef,
   type VisibilityInput,
 } from "shared-types";
+import { mockClinicSettings } from "../data/agenda";
 import { mockClients } from "../data/clients";
 import {
   mockAllergies,
@@ -47,7 +49,7 @@ import {
   veterinarianRef,
 } from "../data/clinical";
 import { mockCredentials } from "../data/credentials";
-import { mockPets, mockSpecies } from "../data/pets";
+import { mockPets, mockSpecies, toPetProfile } from "../data/pets";
 import { mockProfessionals } from "../data/professionals";
 import { deleteFileContent, getFileContent, readFileUpload, saveFileContent } from "../files";
 import { getSessionCredential, unauthorized } from "../session";
@@ -627,18 +629,21 @@ function canHandleConsultation(access: Access, consultation: Consultation) {
   );
 }
 
+// O tutor vê as consultas finalizadas. Em andamento (rascunho) ou canceladas, só a equipe.
+function consultationsOf(petId: string, staff: boolean) {
+  return mockConsultations
+    .filter((c) => c.petId === petId)
+    .filter((c) => staff || c.status === "FINALIZADA")
+    .sort((a, b) => byDateDesc(a.consultedAt, b.consultedAt));
+}
+
 const consultationHandlers = [
   http.get("/api/pets/:id/consultations", async ({ request, params }) => {
     await delay(300);
     const access = authorize(request, String(params.id), "read");
     if ("error" in access) return access.error;
 
-    const items = mockConsultations
-      .filter((c) => c.petId === access.pet.id)
-      // O tutor vê as consultas finalizadas. Em andamento (rascunho) ou canceladas, só a equipe.
-      .filter((c) => access.staff || c.status === "FINALIZADA")
-      .sort((a, b) => byDateDesc(a.consultedAt, b.consultedAt));
-    return HttpResponse.json(items);
+    return HttpResponse.json(consultationsOf(access.pet.id, access.staff));
   }),
 
   http.post("/api/pets/:id/consultations", async ({ request, params }) => {
@@ -860,21 +865,25 @@ function prepareExam(
   };
 }
 
+// O tutor vê só os exames liberados pelo veterinário.
+function examsOf(petId: string, staff: boolean) {
+  return mockPetExams
+    .filter((e) => e.petId === petId)
+    .filter((e) => staff || e.sharedWithOwner)
+    .sort(
+      (a, b) =>
+        byDateDesc(a.performedOn ?? a.requestedOn ?? "", b.performedOn ?? b.requestedOn ?? "") ||
+        byDateDesc(a.createdAt, b.createdAt)
+    );
+}
+
 const examHandlers = [
   http.get("/api/pets/:id/exams", async ({ request, params }) => {
     await delay(300);
     const access = authorize(request, String(params.id), "read");
     if ("error" in access) return access.error;
 
-    const items = mockPetExams
-      .filter((e) => e.petId === access.pet.id)
-      .filter((e) => access.staff || e.sharedWithOwner)
-      .sort(
-        (a, b) =>
-          byDateDesc(a.performedOn ?? a.requestedOn ?? "", b.performedOn ?? b.requestedOn ?? "") ||
-          byDateDesc(a.createdAt, b.createdAt)
-      );
-    return HttpResponse.json(items);
+    return HttpResponse.json(examsOf(access.pet.id, access.staff));
   }),
 
   http.post("/api/pets/:id/exams", async ({ request, params }) => {
@@ -1288,6 +1297,60 @@ const vaccinePhotoHandlers = [
   }),
 ];
 
+// ── Histórico de saúde (PDF) ─────────────────────────────────────────────────
+
+// O que o tutor enxerga de cada cadastro, na mesma ordem das telas.
+function ownerView<T extends { id: string; petId: string }, I>(
+  resource: PetResource<T, I>,
+  petId: string
+): T[] {
+  return resource.store
+    .filter((r) => r.petId === petId && (resource.ownerCanSee?.(r) ?? true))
+    .sort(resource.sort);
+}
+
+// O documento vai para fora da clínica: segue a visão do tutor mesmo quando quem pede é a
+// equipe. Assim um exame não liberado não sai por engano.
+const healthReportHandlers = [
+  http.get("/api/pets/:id/health-report", async ({ request, params }) => {
+    await delay(300);
+    const access = authorize(request, String(params.id), "read");
+    if ("error" in access) return access.error;
+    const { pet, staff } = access;
+
+    const profile = toPetProfile(pet);
+    const client = mockClients.find((c) => c.id === pet.clientId);
+    const owner = client && mockCredentials.find((c) => c.id === client.userId);
+    if (!profile || !owner) return notFound("Pet não encontrado.");
+
+    return HttpResponse.json<PetHealthReport>({
+      generatedAt: now(),
+      clinic: { phone: mockClinicSettings.phone },
+      pet: profile,
+      owner: {
+        name: owner.name,
+        email: owner.email,
+        phone: owner.phone,
+        address: owner.address,
+      },
+      allergies: ownerView(allergyResource, pet.id),
+      conditions: ownerView(conditionResource, pet.id),
+      vaccines: ownerView(vaccineResource, pet.id),
+      medications: ownerView(medicationResource, pet.id).map((record) => ({
+        ...record,
+        activeIngredient:
+          mockMedications.find((m) => m.id === record.medication.id)?.activeIngredient ?? null,
+      })),
+      consultations: consultationsOf(pet.id, false),
+      exams: examsOf(pet.id, false),
+      weights: ownerView(weightResource, pet.id),
+      withheldExamCount: staff
+        ? examsOf(pet.id, true).filter((e) => !e.sharedWithOwner && e.status !== "CANCELADO").length
+        : 0,
+    });
+  }),
+];
+
 export const clinicalHandlers = [
   ...catalogHandlers(vaccineCatalog),
   ...catalogHandlers(medicationCatalog),
@@ -1301,4 +1364,5 @@ export const clinicalHandlers = [
   ...petResourceHandlers(medicationResource),
   ...consultationHandlers,
   ...examHandlers,
+  ...healthReportHandlers,
 ];

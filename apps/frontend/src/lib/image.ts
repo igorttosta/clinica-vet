@@ -55,3 +55,29 @@ export async function preparePetPhoto(file: File): Promise<File> {
     bitmap.close();
   }
 }
+
+// Converte uma imagem em JPEG já na orientação certa, reduzindo o lado maior. Usada no
+// PDF do histórico, que não entende WebP nem a rotação gravada pela câmera.
+export async function toJpegImage(
+  source: Blob,
+  maxSide: number
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const bitmap = await createImageBitmap(source, { imageOrientation: "from-image" });
+  try {
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Não foi possível processar a imagem.");
+
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    return { dataUrl: canvas.toDataURL("image/jpeg", OUTPUT_QUALITY), width, height };
+  } finally {
+    bitmap.close();
+  }
+}

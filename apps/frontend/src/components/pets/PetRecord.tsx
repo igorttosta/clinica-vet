@@ -22,6 +22,7 @@ import { canEditClinical, canEditPets } from "@/lib/permissions";
 import { useAuthStore } from "@/store/authStore";
 import { PetDetailHeader } from "./PetDetailHeader";
 import { PetFormDialog } from "./PetFormDialog";
+import { PetReportButton } from "./PetReportButton";
 import { ConsultationsTab } from "./record/ConsultationsTab";
 import { ExamsTab } from "./record/ExamsTab";
 import { MedicationsTab } from "./record/MedicationsTab";
@@ -111,18 +112,21 @@ export function PetRecord({ petId, audience, initialTab }: Props) {
             : undefined
         }
         actions={
-          staff && canEditPets(role) ? (
-            <Button
-              variant="outlined"
-              startIcon={<EditIcon />}
-              onClick={() => {
-                editor.reset();
-                setEditingPet(true);
-              }}
-            >
-              Editar cadastro
-            </Button>
-          ) : undefined
+          <Box className="flex flex-wrap gap-2">
+            <PetReportButton petId={pet.id} />
+            {staff && canEditPets(role) && (
+              <Button
+                variant="outlined"
+                startIcon={<EditIcon />}
+                onClick={() => {
+                  editor.reset();
+                  setEditingPet(true);
+                }}
+              >
+                Editar cadastro
+              </Button>
+            )}
+          </Box>
         }
       />
 

@@ -12,6 +12,7 @@ import type {
   PetConditionInput,
   PetExam,
   PetExamInput,
+  PetHealthReport,
   PetMedication,
   PetMedicationInput,
   PetVaccine,
@@ -22,6 +23,11 @@ import type {
   VaccineCatalogInput,
 } from "shared-types";
 import { apiClient } from "./base";
+
+// Dados do histórico de saúde em PDF (o arquivo é montado no navegador).
+export const healthReportApi = {
+  get: (petId: string) => apiClient.get<PetHealthReport>(`/pets/${petId}/health-report`),
+};
 
 // Registros que ficam sob o pet: lista e cadastro em /pets/:id/<coleção>,
 // alteração em /<item>/:id.
