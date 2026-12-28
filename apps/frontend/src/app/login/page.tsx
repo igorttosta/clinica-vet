@@ -13,6 +13,7 @@ import type { InactiveAccountError } from "shared-types";
 import { ApiError } from "@/lib/api/base";
 import { useLogin } from "@/hooks/useLogin";
 import { useReactivateAccount } from "@/hooks/useReactivateAccount";
+import { TestMailboxHint } from "@/components/access/TestMailboxHint";
 import { testLoginCredentials } from "@/mocks/data/credentials";
 
 export default function LoginPage() {
@@ -77,6 +78,12 @@ export default function LoginPage() {
           fullWidth
         />
 
+        <Typography variant="body2" sx={{ mt: -1, textAlign: "right" }}>
+          <Link href="/esqueci-senha" className="underline">
+            Esqueci minha senha
+          </Link>
+        </Typography>
+
         {inactiveError ? (
           <Alert
             severity="warning"
@@ -137,8 +144,10 @@ export default function LoginPage() {
           reativada só pelo admin), joao.martins@example.com (cliente que saiu
           por conta própria, pode se reativar) e roberto.almeida@example.com
           (cliente bloqueado, não pode se reativar).
-          Cadastre-se para testar a ativação pendente por e-mail.
         </Typography>
+        <Box className="mt-1">
+          <TestMailboxHint />
+        </Box>
       </Alert>
     </Container>
   );

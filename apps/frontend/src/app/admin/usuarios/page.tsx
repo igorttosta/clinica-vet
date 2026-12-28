@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
+import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
+import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
+import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import type { AuthUser, Role } from "shared-types";
+import { AccessLinkDialog } from "@/components/access/AccessLinkDialog";
 import { RequireRole } from "@/components/admin/RequireRole";
 import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
@@ -16,6 +21,7 @@ import { DataView } from "@/components/common/DataView";
 import { EntityCard } from "@/components/common/EntityCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ViewToggle } from "@/components/common/ViewToggle";
+import { NewStaffDialog } from "@/components/users/NewStaffDialog";
 import { useUsersList } from "@/hooks/useUsersList";
 import { useUpdateUserRole } from "@/hooks/useUpdateUserRole";
 import { useViewMode } from "@/hooks/useViewMode";
@@ -46,6 +52,11 @@ function UsuariosList() {
 
   const [editingUser, setEditingUser] = useState<AuthUser | null>(null);
   const [newRole, setNewRole] = useState<Role>("CLIENTE");
+  const [creating, setCreating] = useState(false);
+  const [linkFor, setLinkFor] = useState<AuthUser | null>(null);
+
+  // Não vale para a própria conta nem para conta inativa.
+  const canSendLink = (u: AuthUser) => u.id !== currentUser?.id && u.accountStatus !== "INATIVO";
 
   const openEditor = (user: AuthUser) => {
     setEditingUser(user);
@@ -86,7 +97,21 @@ function UsuariosList() {
 
   return (
     <Box>
-      <PageHeader title="Usuários" actions={<ViewToggle value={view} onChange={setView} />} />
+      <PageHeader
+        title="Usuários"
+        actions={
+          <Box className="flex items-center gap-2">
+            <ViewToggle value={view} onChange={setView} />
+            <Button
+              variant="contained"
+              startIcon={<PersonAddAlt1Icon />}
+              onClick={() => setCreating(true)}
+            >
+              Novo funcionário
+            </Button>
+          </Box>
+        }
+      />
 
       {isLoading && (
         <Box className="flex justify-center py-12">
@@ -108,7 +133,26 @@ function UsuariosList() {
             { header: "CPF", render: (u) => formatCpf(u.cpf) },
             { header: "E-mail", render: (u) => u.email },
             { header: "Perfil", render: renderRole },
-            { header: "Status", render: (u) => <AccountStatusChip status={u.accountStatus} /> },
+            {
+              header: "Status",
+              render: (u) => (
+                // O envio do link fica junto do status: uma coluna a mais não cabe em tela média.
+                <Box className="flex items-center gap-1">
+                  <AccountStatusChip status={u.accountStatus} />
+                  {canSendLink(u) && (
+                    <Tooltip title="Enviar link de senha">
+                      <IconButton
+                        size="small"
+                        aria-label={`Enviar link de senha para ${u.name}`}
+                        onClick={() => setLinkFor(u)}
+                      >
+                        <KeyOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
+              ),
+            },
           ]}
           renderCard={(u) => (
             <EntityCard
@@ -121,10 +165,33 @@ function UsuariosList() {
                 </>
               }
               details={[{ label: "CPF", value: formatCpf(u.cpf) }]}
+              actions={
+                canSendLink(u) && (
+                  <Button
+                    size="small"
+                    startIcon={<KeyOutlinedIcon />}
+                    onClick={() => setLinkFor(u)}
+                  >
+                    Enviar link de senha
+                  </Button>
+                )
+              }
             />
           )}
         />
       )}
+
+      <NewStaffDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        // Cadastrou: já abre o envio do link.
+        onCreated={(user) => {
+          setCreating(false);
+          setLinkFor(user);
+        }}
+      />
+
+      <AccessLinkDialog user={linkFor} onClose={() => setLinkFor(null)} />
 
       <ConfirmWithPasswordDialog
         open={!!editingUser}

@@ -13,10 +13,11 @@ interface Props {
   subtitle?: string;
   badges?: ReactNode;
   details?: { label: string; value: ReactNode }[];
+  actions?: ReactNode;
 }
 
 // Card padrão das listagens em grade (pessoas e afins).
-export function EntityCard({ title, href, subtitle, badges, details }: Props) {
+export function EntityCard({ title, href, subtitle, badges, details, actions }: Props) {
   return (
     <Paper variant="outlined" className="flex h-full flex-col gap-3 p-4">
       <Box className="flex items-center gap-3">
@@ -53,6 +54,8 @@ export function EntityCard({ title, href, subtitle, badges, details }: Props) {
           ))}
         </Box>
       )}
+
+      {actions && <Box className="flex flex-wrap items-center gap-1">{actions}</Box>}
     </Paper>
   );
 }

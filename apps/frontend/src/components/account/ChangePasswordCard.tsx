@@ -8,8 +8,7 @@ import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useChangePassword } from "@/hooks/useChangePassword";
-
-const MIN_PASSWORD_LENGTH = 6;
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 const emptyForm = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
 export function ChangePasswordCard() {

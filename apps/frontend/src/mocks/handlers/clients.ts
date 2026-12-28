@@ -6,8 +6,10 @@ import type {
   Paginated,
   UpdateClientStatusInput,
 } from "shared-types";
+import { sendAccessLink } from "../data/accessLinks";
 import { mockClients } from "../data/clients";
 import { mockCredentials } from "../data/credentials";
+import { getSessionCredential } from "../session";
 
 function toProfile(client: Client): ClientProfile | undefined {
   const credential = mockCredentials.find((c) => c.id === client.userId);
@@ -95,7 +97,8 @@ export const clientHandlers = [
       accountStatus: "PENDENTE_ATIVACAO",
       createdAt: now,
       updatedAt: now,
-      password: "123456", // mock: senha real só é definida depois, via e-mail de ativação
+      // Ninguém sabe essa senha: a pessoa cria a dela pelo link de acesso.
+      password: crypto.randomUUID(),
     });
 
     const newClient: Client = {
@@ -109,6 +112,13 @@ export const clientHandlers = [
       updatedAt: now,
     };
     mockClients.push(newClient);
+
+    // Quem se cadastra pelo site recebe o link na hora. Na recepção, a equipe escolhe
+    // o canal e envia (e-mail ou WhatsApp).
+    const role = getSessionCredential(request)?.role;
+    if (role !== "ADMIN" && role !== "ATENDENTE") {
+      sendAccessLink(mockCredentials.find((c) => c.id === userId)!, "EMAIL");
+    }
 
     const profile = toProfile(newClient);
     return HttpResponse.json(profile, { status: 201 });

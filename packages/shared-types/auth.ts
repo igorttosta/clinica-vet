@@ -41,8 +41,54 @@ export interface LoginResponse {
   accessToken: string;
 }
 
-export interface ActivateAccountInput {
+// Como o link de criar/trocar a senha chega à pessoa. A clínica nunca vê o link:
+// só escolhe o canal, e o sistema envia para o contato cadastrado.
+export type AccessLinkChannel = "EMAIL" | "WHATSAPP";
+
+export type AccessLinkPurpose = "PRIMEIRO_ACESSO" | "NOVA_SENHA";
+
+export interface ForgotPasswordInput {
   email: string;
+}
+
+// O que a tela de criar senha sabe sobre um link válido.
+export interface AccessLinkInfo {
+  name: string;
+  email: string;
+  purpose: AccessLinkPurpose;
+}
+
+export interface SetPasswordInput {
+  token: string;
+  password: string;
+}
+
+export interface SetPasswordResponse {
+  // null quando a conta está inativa: a senha é gravada, mas não entra.
+  session: LoginResponse | null;
+}
+
+export interface SendAccessLinkInput {
+  channel: AccessLinkChannel;
+}
+
+export interface SendAccessLinkResponse {
+  channel: AccessLinkChannel;
+  sentTo: string;
+}
+
+export interface CreateStaffInput {
+  name: string;
+  email: string;
+  cpf: string;
+  phone: string;
+  role: Exclude<Role, "CLIENTE">;
+  // Obrigatório para VETERINARIO (formato UF-número).
+  crmv?: string;
+  // Obrigatório para BANHO_TOSA.
+  groomerType?: "BANHISTA" | "TOSADOR";
+  // Senha de quem está cadastrando.
+  confirmPassword: string;
 }
 
 export interface InactiveAccountError {

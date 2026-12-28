@@ -7,12 +7,11 @@ import type {
   PetProfile,
   UpdateMyProfileInput,
 } from "shared-types";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { mockClients } from "../data/clients";
 import { mockPets, toPetProfile } from "../data/pets";
 import { readPhotoUpload } from "../photos";
 import { getSessionCredential, unauthorized } from "../session";
-
-const MIN_PASSWORD_LENGTH = 6;
 
 function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
