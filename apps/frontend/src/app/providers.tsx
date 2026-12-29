@@ -5,6 +5,9 @@ import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClinicHead } from "@/components/clinic/ClinicHead";
+import { SetupGate } from "@/components/clinic/SetupGate";
+import { CLINIC_KEY } from "@/hooks/useClinic";
 import { ApiError } from "@/lib/api/base";
 import { useAuthStore } from "@/store/authStore";
 import { theme } from "@/theme";
@@ -31,7 +34,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(
     () =>
       useAuthStore.subscribe((state, previous) => {
-        if (state.user?.id !== previous.user?.id) queryClient.clear();
+        if (state.user?.id === previous.user?.id) return;
+        // A identidade da clínica é pública e igual para todos: não precisa recarregar.
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== CLINIC_KEY[0] });
+        queryClient.getMutationCache().clear();
       }),
     [queryClient]
   );
@@ -41,7 +47,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <QueryClientProvider client={queryClient}>
-          {children}
+          <ClinicHead />
+          <SetupGate>{children}</SetupGate>
         </QueryClientProvider>
       </ThemeProvider>
     </AppRouterCacheProvider>

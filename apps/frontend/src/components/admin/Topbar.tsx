@@ -4,10 +4,10 @@ import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
 import MenuIcon from "@mui/icons-material/Menu";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import { ClinicBrand } from "@/components/clinic/ClinicBrand";
 import { SessionControls } from "@/components/common/SessionControls";
 import { useSidebarStore } from "@/store/useSidebarStore";
 
@@ -28,14 +28,7 @@ export default function Topbar() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography
-            variant="h6"
-            component="span"
-            noWrap
-            sx={{ fontSize: { xs: "1rem", sm: "1.25rem" } }}
-          >
-            Clínica Veterinária
-          </Typography>
+          <ClinicBrand />
         </Box>
 
         <SessionControls showRole />

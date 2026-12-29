@@ -1,4 +1,5 @@
 import { clientHandlers } from "./clients";
+import { clinicHandlers } from "./clinic";
 import { authHandlers } from "./auth";
 import { userHandlers } from "./users";
 import { professionalHandlers } from "./professionals";
@@ -11,6 +12,7 @@ import { myAppointmentHandlers } from "./myAppointments";
 import { dashboardHandlers } from "./dashboard";
 
 export const handlers = [
+  ...clinicHandlers,
   ...authHandlers,
   ...meHandlers,
   ...myAppointmentHandlers,

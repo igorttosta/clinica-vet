@@ -15,6 +15,8 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { useLogin } from "@/hooks/useLogin";
 import { useReactivateAccount } from "@/hooks/useReactivateAccount";
 import { TestMailboxHint } from "@/components/access/TestMailboxHint";
+import { AuthBrand } from "@/components/clinic/AuthBrand";
+import { TestClinicTools } from "@/components/clinic/TestClinicTools";
 import { testLoginCredentials } from "@/mocks/data/credentials";
 
 export default function LoginPage() {
@@ -52,12 +54,14 @@ export default function LoginPage() {
 
   return (
     <Container maxWidth="xs" className="flex min-h-screen flex-col justify-center gap-6 py-12">
+      <AuthBrand />
+
       <Box>
         <Typography variant="h5" component="h1" gutterBottom>
           Entrar
         </Typography>
         <Typography color="text.secondary">
-          Acesse sua conta da Clínica Veterinária.
+          Acesse a sua conta.
         </Typography>
       </Box>
 
@@ -150,6 +154,7 @@ export default function LoginPage() {
           </Typography>
           <Box className="mt-1">
             <TestMailboxHint />
+            <TestClinicTools />
           </Box>
         </Alert>
       )}

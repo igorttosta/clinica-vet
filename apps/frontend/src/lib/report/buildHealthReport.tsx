@@ -5,7 +5,7 @@ import { HealthReportDocument } from "@/components/pets/report/HealthReportDocum
 import { examsApi, healthReportApi } from "@/lib/api/clinical";
 import { todayDateOnly } from "@/lib/clinical";
 import { formatDate } from "@/lib/format";
-import { toJpegImage } from "@/lib/image";
+import { toJpegImage, toPngImage } from "@/lib/image";
 import { appendAnnex, buildAnnex } from "./attachments";
 import { pdfText, pdfTextDeep } from "./pdfText";
 
@@ -27,6 +27,15 @@ async function loadPhoto(url: string | null): Promise<string | null> {
   }
 }
 
+async function loadLogo(url: string | null): Promise<string | null> {
+  if (!url) return null;
+  try {
+    return await toPngImage(await (await fetch(url)).blob(), 256);
+  } catch {
+    return null;
+  }
+}
+
 // "Thor Júnior" -> "thor-junior"
 function slug(text: string): string {
   return (
@@ -42,6 +51,7 @@ function slug(text: string): string {
 export async function buildHealthReport(petId: string): Promise<HealthReportFile> {
   const data = await healthReportApi.get(petId);
   const photo = await loadPhoto(data.pet.photoUrl);
+  const logo = await loadLogo(data.clinic.logoUrl);
 
   const files = data.exams.flatMap((exam) =>
     exam.files.map((file) => ({
@@ -63,8 +73,13 @@ export async function buildHealthReport(petId: string): Promise<HealthReportFile
 
   const report = await pdf(
     <HealthReportDocument
-      data={pdfTextDeep({ ...data, pet: { ...data.pet, photoUrl: null } })}
+      data={pdfTextDeep({
+        ...data,
+        pet: { ...data.pet, photoUrl: null },
+        clinic: { ...data.clinic, logoUrl: null },
+      })}
       photo={photo}
+      logo={logo}
       annexNumbers={annex.numbers}
     />
   ).toBlob();

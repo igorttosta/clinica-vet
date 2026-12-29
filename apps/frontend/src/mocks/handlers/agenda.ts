@@ -141,10 +141,6 @@ export const agendaHandlers = [
     if (!isInteger(input.onlineMaxAdvanceDays, 1, 365)) {
       return badRequest("O agendamento pelo site vai de 1 a 365 dias à frente.");
     }
-    const phone = input.phone?.replace(/\D/g, "") || null;
-    if (phone && (phone.length < 10 || phone.length > 11)) {
-      return badRequest("Telefone inválido. Use DDD + número.");
-    }
 
     Object.assign(mockClinicSettings, {
       openingHours: week.days,
@@ -155,7 +151,6 @@ export const agendaHandlers = [
       blockDays: input.blockDays,
       onlineMinAdvanceMinutes: input.onlineMinAdvanceMinutes,
       onlineMaxAdvanceDays: input.onlineMaxAdvanceDays,
-      phone,
     });
     return HttpResponse.json(mockClinicSettings);
   }),

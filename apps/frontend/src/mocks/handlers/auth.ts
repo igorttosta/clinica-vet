@@ -40,7 +40,7 @@ const expiredLink = () =>
     { status: 400 }
   );
 
-function toLoginResponse(match: (typeof mockCredentials)[number]): LoginResponse {
+export function toLoginResponse(match: (typeof mockCredentials)[number]): LoginResponse {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { password: _password, ...user } = match;
   return {

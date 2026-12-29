@@ -4,12 +4,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Grid from "@mui/material/Grid";
 import type { AuthUser, UpdateUserInput } from "shared-types";
+import { AddressFields } from "@/components/common/AddressFields";
 import { emptyToNull, Field, FormSection } from "@/components/pets/record/Field";
 import { FormBody, FormDialog } from "@/components/pets/record/FormDialog";
 import { useRecordForm } from "@/components/pets/record/useRecordForm";
 import { usersApi } from "@/lib/api/users";
-import { formatCep, formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
-import { onlyState, profileErrors } from "@/lib/profile";
+import { formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
+import { profileErrors } from "@/lib/profile";
 import { useAuthStore } from "@/store/authStore";
 
 interface Props {
@@ -165,35 +166,11 @@ function UserForm({
       />
 
       <FormSection>Endereço</FormSection>
-      <Field
-        size={4}
-        label="CEP"
-        value={formatCep(form.values.zipCode)}
-        onChange={(v) => form.set("zipCode", onlyDigits(v).slice(0, 8))}
-        error={form.error("zipCode")}
-        inputMode="numeric"
-      />
-      <Field size={8} label="Rua" value={form.values.street} onChange={(v) => form.set("street", v)} />
-      <Field size={4} label="Número" value={form.values.number} onChange={(v) => form.set("number", v)} />
-      <Field
-        size={4}
-        label="Complemento"
-        value={form.values.complement}
-        onChange={(v) => form.set("complement", v)}
-      />
-      <Field
-        size={4}
-        label="Bairro"
-        value={form.values.neighborhood}
-        onChange={(v) => form.set("neighborhood", v)}
-      />
-      <Field size={8} label="Cidade" value={form.values.city} onChange={(v) => form.set("city", v)} />
-      <Field
-        size={4}
-        label="UF"
-        value={form.values.state}
-        onChange={(v) => form.set("state", onlyState(v))}
-        error={form.error("state")}
+      <AddressFields
+        values={form.values}
+        onChange={(key, value) => form.set(key, value)}
+        zipCodeError={form.error("zipCode")}
+        stateError={form.error("state")}
       />
 
       {notes !== undefined && (

@@ -8,11 +8,13 @@ import { RequireRole } from "@/components/admin/RequireRole";
 import { PageHeader } from "@/components/common/PageHeader";
 import { BlocksTab } from "@/components/settings/BlocksTab";
 import { ClinicTab } from "@/components/settings/ClinicTab";
+import { IdentityTab } from "@/components/settings/IdentityTab";
 import { ServicesTab } from "@/components/settings/ServicesTab";
 import { TeamTab } from "@/components/settings/TeamTab";
 
 const TABS = [
-  { key: "clinica", label: "Clínica", Content: ClinicTab },
+  { key: "identidade", label: "Dados da clínica", Content: IdentityTab },
+  { key: "funcionamento", label: "Funcionamento", Content: ClinicTab },
   { key: "servicos", label: "Serviços", Content: ServicesTab },
   { key: "equipe", label: "Equipe", Content: TeamTab },
   { key: "bloqueios", label: "Bloqueios", Content: BlocksTab },

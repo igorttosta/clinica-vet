@@ -36,7 +36,7 @@ const LINE = "#E5E7EB";
 
 const styles = StyleSheet.create({
   page: {
-    paddingTop: 54,
+    paddingTop: 62,
     paddingBottom: 46,
     paddingHorizontal: 36,
     fontFamily: "Helvetica",
@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
     right: 36,
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     borderBottomWidth: 1.5,
     borderBottomColor: ORANGE,
     paddingBottom: 6,
@@ -67,6 +68,9 @@ const styles = StyleSheet.create({
     fontSize: 7.5,
     color: MUTED,
   },
+  brand: { flexDirection: "row", alignItems: "center", gap: 6 },
+  logo: { height: 22, maxWidth: 66, objectFit: "contain" },
+  contact: { fontSize: 7, color: MUTED },
   bold: { fontFamily: "Helvetica-Bold" },
   muted: { color: MUTED },
   identity: { flexDirection: "row", gap: 14 },
@@ -114,24 +118,33 @@ interface Props {
   // Textos já tratados por pdfTextDeep.
   data: PetHealthReport;
   photo: string | null; // data URL em JPEG
+  logo: string | null; // data URL em PNG
   annexNumbers: Map<string, number>; // id do arquivo -> número do anexo
 }
 
-export function HealthReportDocument({ data, photo, annexNumbers }: Props) {
+export function HealthReportDocument({ data, photo, logo, annexNumbers }: Props) {
   const { pet, owner, clinic } = data;
   const activeAllergies = data.allergies.filter((a) => a.active);
   const activeConditions = data.conditions.filter((c) => c.active);
   const currentMedications = data.medications.filter(isMedicationActive);
   const renewal = microchipRenewalDate(pet);
+  const clinicContact = [clinic.phone ? formatPhone(clinic.phone) : null, formatAddress(clinic.address)]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <Document title={`Histórico de saúde - ${pet.name}`} author="Clínica Veterinária" language="pt-BR">
+    <Document title={`Histórico de saúde - ${pet.name}`} author={clinic.name} language="pt-BR">
       <Page size="A4" style={styles.page}>
         <View style={styles.header} fixed>
-          <Text style={styles.bold}>Histórico de saúde · {pet.name}</Text>
-          <Text style={styles.muted}>
-            Clínica Veterinária{clinic.phone ? ` · ${formatPhone(clinic.phone)}` : ""}
-          </Text>
+          <View style={styles.brand}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- imagem do PDF, não do HTML */}
+            {logo && <Image src={logo} style={styles.logo} />}
+            <View>
+              <Text style={styles.bold}>{clinic.name}</Text>
+              {clinicContact ? <Text style={styles.contact}>{clinicContact}</Text> : null}
+            </View>
+          </View>
+          <Text style={styles.muted}>Histórico de saúde · {pet.name}</Text>
         </View>
         <View style={styles.footer} fixed>
           <Text>

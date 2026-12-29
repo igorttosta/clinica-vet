@@ -22,7 +22,6 @@ export interface ClinicSettings {
   blockDays: number; // duração do bloqueio
   onlineMinAdvanceMinutes: number; // pelo site, só marca com essa antecedência
   onlineMaxAdvanceDays: number; // e até tantos dias à frente
-  phone: string | null; // telefone da recepção, mostrado ao cliente
 }
 
 export type ServiceType = "CONSULTA" | "VACINACAO" | "BANHO" | "TOSA" | "OUTRO";
