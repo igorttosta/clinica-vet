@@ -11,6 +11,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { InactiveAccountError } from "shared-types";
 import { ApiError } from "@/lib/api/base";
+import { ROLE_LABELS } from "@/lib/roles";
 import { useLogin } from "@/hooks/useLogin";
 import { useReactivateAccount } from "@/hooks/useReactivateAccount";
 import { TestMailboxHint } from "@/components/access/TestMailboxHint";
@@ -130,25 +131,28 @@ export default function LoginPage() {
         </Link>
       </Typography>
 
-      <Alert severity="info">
-        <Typography variant="caption" component="div">
-          <strong>Login de teste</strong> (senha <code>123456</code> para todos):
-        </Typography>
-        {testLoginCredentials.map((c) => (
-          <Typography key={c.id} variant="caption" component="div">
-            {c.role}: {c.email}
+      {/* Só enquanto os dados são de mentira. */}
+      {process.env.NEXT_PUBLIC_USE_MOCKS !== "false" && (
+        <Alert severity="info">
+          <Typography variant="caption" component="div">
+            <strong>Login de teste</strong> (senha <code>123456</code> para todos):
           </Typography>
-        ))}
-        <Typography variant="caption" component="div" className="mt-1">
-          Contas inativas de teste: camila.duarte@clinicavet.com.br (equipe,
-          reativada só pelo admin), joao.martins@example.com (cliente que saiu
-          por conta própria, pode se reativar) e roberto.almeida@example.com
-          (cliente bloqueado, não pode se reativar).
-        </Typography>
-        <Box className="mt-1">
-          <TestMailboxHint />
-        </Box>
-      </Alert>
+          {testLoginCredentials.map((c) => (
+            <Typography key={c.id} variant="caption" component="div">
+              {ROLE_LABELS[c.role]}: {c.email}
+            </Typography>
+          ))}
+          <Typography variant="caption" component="div" className="mt-1">
+            Contas inativas de teste: camila.duarte@clinicavet.com.br (equipe,
+            reativada só pelo admin), joao.martins@example.com (cliente que saiu
+            por conta própria, pode se reativar) e roberto.almeida@example.com
+            (cliente bloqueado, não pode se reativar).
+          </Typography>
+          <Box className="mt-1">
+            <TestMailboxHint />
+          </Box>
+        </Alert>
+      )}
     </Container>
   );
 }

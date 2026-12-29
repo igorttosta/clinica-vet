@@ -14,6 +14,9 @@ export function useUpdateMyProfile() {
       queryClient.setQueryData(["me", updatedUser.id], updatedUser);
       // Mantém o nome do topbar e o cache persistido em sincronia.
       setUser(updatedUser);
+      // A equipe aparece nas listas de usuários e de profissionais.
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["professionals"] });
     },
   });
 }

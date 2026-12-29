@@ -12,7 +12,7 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   // Largura a partir de telas pequenas (no celular todo campo ocupa a linha).
-  size?: 4 | 6 | 12;
+  size?: 4 | 6 | 8 | 12;
   type?: "text" | "date" | "datetime-local" | "password";
   error?: string;
   helperText?: string;

@@ -176,7 +176,7 @@ const isNumber = (value: unknown): value is number =>
 
 // Veterinário responsável. VETERINARIO é sempre ele mesmo; ADMIN escolhe.
 function ownProfessionalId(session: Session) {
-  return mockProfessionals.find((p) => p.userId === session.id)?.id;
+  return mockProfessionals.find((p) => p.userId === session.id && p.active)?.id;
 }
 
 function resolveVeterinarian(

@@ -29,9 +29,13 @@ export const mockSentMessages: SentMessage[] = [];
 export const linkPurpose = (user: Credential): AccessLinkPurpose =>
   user.accountStatus === "PENDENTE_ATIVACAO" ? "PRIMEIRO_ACESSO" : "NOVA_SENHA";
 
+export function invalidateAccessLinks(userId: string) {
+  mockAccessLinks.filter((l) => l.userId === userId).forEach((l) => (l.used = true));
+}
+
 // Cria o link e "envia". Um link novo invalida os anteriores da mesma pessoa.
 export function sendAccessLink(user: Credential, channel: AccessLinkChannel) {
-  mockAccessLinks.filter((l) => l.userId === user.id).forEach((l) => (l.used = true));
+  invalidateAccessLinks(user.id);
 
   const token = crypto.randomUUID();
   mockAccessLinks.push({ token, userId: user.id, expiresAt: Date.now() + TTL, used: false });

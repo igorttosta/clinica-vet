@@ -20,6 +20,7 @@ import {
   summarizeWeek,
   WEEKDAY_NAMES,
 } from "@/lib/schedule";
+import { isAttending } from "@/lib/professionals";
 import { WeekHoursEditor } from "./WeekHoursEditor";
 
 const OUTSIDE = "Fora do horário de funcionamento da clínica.";
@@ -44,7 +45,7 @@ export function TeamTab() {
       <RecordList query={professionals} emptyText="Nenhum profissional cadastrado.">
         {(list) => (
           <CardList>
-            {list.map((professional) => {
+            {list.filter(isAttending).map((professional) => {
               const days = scheduleOf(professional.id);
               const summary = days ? summarizeWeek(days) : "";
               const outsideDays = days?.filter((d) => outside(d)) ?? [];

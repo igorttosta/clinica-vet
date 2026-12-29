@@ -8,6 +8,7 @@ import { FormBody, FormDialog } from "@/components/pets/record/FormDialog";
 import { useRecordForm } from "@/components/pets/record/useRecordForm";
 import { usersApi } from "@/lib/api/users";
 import { formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
+import { ROLE_LABELS } from "@/lib/roles";
 
 interface Props {
   open: boolean;
@@ -122,10 +123,11 @@ function StaffForm({ onCreated, onClose }: Omit<Props, "open">) {
         select
         required
       >
-        <MenuItem value="ADMIN">Administrador</MenuItem>
-        <MenuItem value="ATENDENTE">Recepção</MenuItem>
-        <MenuItem value="VETERINARIO">Veterinário</MenuItem>
-        <MenuItem value="BANHO_TOSA">Banho e tosa</MenuItem>
+        {(["ADMIN", "ATENDENTE", "VETERINARIO", "BANHO_TOSA"] as const).map((role) => (
+          <MenuItem key={role} value={role}>
+            {ROLE_LABELS[role]}
+          </MenuItem>
+        ))}
       </Field>
       {form.values.role === "VETERINARIO" && (
         <Field

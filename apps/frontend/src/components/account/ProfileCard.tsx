@@ -15,6 +15,7 @@ import { InfoField } from "@/components/common/InfoField";
 import { useUpdateMyProfile } from "@/hooks/useUpdateMyProfile";
 import { formatAddress, formatDate } from "@/lib/format";
 import { formatCep, formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
+import { onlyState, profileErrors } from "@/lib/profile";
 
 export function ProfileCard({ user }: { user: AuthUser }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -116,22 +117,17 @@ function nullIfEmpty(value: string): string | null {
   return trimmed ? trimmed : null;
 }
 
-function validate(form: FormState) {
-  const errors: Partial<Record<"name" | "phone" | "zipCode" | "state" | "birthDate", string>> = {};
-  if (!form.name.trim()) errors.name = "Informe o seu nome.";
-  if (form.phone && !/^\d{10,11}$/.test(form.phone)) {
-    errors.phone = "Informe DDD + número (10 ou 11 dígitos).";
+// Quem muda o CPF e o e-mail é o admin: o texto diz a quem pedir.
+function identityHints(role: AuthUser["role"]) {
+  if (role === "ADMIN") {
+    const hint = "Para trocar, use a tela Usuários.";
+    return { email: hint, cpf: hint };
   }
-  if (form.address.zipCode && form.address.zipCode.length !== 8) {
-    errors.zipCode = "O CEP tem 8 dígitos.";
-  }
-  if (form.address.state && form.address.state.length !== 2) {
-    errors.state = "Use a sigla (ex.: SP).";
-  }
-  if (form.birthDate && form.birthDate > new Date().toISOString().slice(0, 10)) {
-    errors.birthDate = "A data não pode ser futura.";
-  }
-  return errors;
+  const who = role === "CLIENTE" ? "a clínica" : "o administrador";
+  return {
+    email: `Para trocar o e-mail, fale com ${who}.`,
+    cpf: `Para corrigir o CPF, fale com ${who}.`,
+  };
 }
 
 function ProfileForm({
@@ -147,7 +143,8 @@ function ProfileForm({
   const [submitted, setSubmitted] = useState(false);
   const update = useUpdateMyProfile();
 
-  const errors = validate(form);
+  const errors = profileErrors({ ...form, ...form.address });
+  const hints = identityHints(user.role);
   const showError = (field: keyof typeof errors) =>
     submitted ? errors[field] : undefined;
 
@@ -206,7 +203,7 @@ function ProfileForm({
               value={user.email}
               disabled
               fullWidth
-              helperText="Para trocar o e-mail, fale com a clínica."
+              helperText={hints.email}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -215,7 +212,7 @@ function ProfileForm({
               value={formatCpf(user.cpf)}
               disabled
               fullWidth
-              helperText="O CPF identifica a sua conta e não pode ser alterado."
+              helperText={hints.cpf}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -300,10 +297,7 @@ function ProfileForm({
               label="UF"
               value={form.address.state}
               onChange={(e) =>
-                setAddressField(
-                  "state",
-                  e.target.value.replace(/[^a-zA-Z]/g, "").slice(0, 2).toUpperCase()
-                )
+                setAddressField("state", onlyState(e.target.value))
               }
               error={!!showError("state")}
               helperText={showError("state")}

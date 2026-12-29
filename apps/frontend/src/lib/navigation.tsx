@@ -8,6 +8,7 @@ import BadgeIcon from "@mui/icons-material/Badge";
 import GroupIcon from "@mui/icons-material/Group";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ListAltIcon from "@mui/icons-material/ListAlt";
+import PersonIcon from "@mui/icons-material/Person";
 
 export interface AdminNavItem {
   href: string;
@@ -64,5 +65,11 @@ export const ADMIN_NAVIGATION: AdminNavItem[] = [
     title: "Configurações",
     icon: <SettingsIcon fontSize="small" />,
     roles: ["ADMIN"],
+  },
+  {
+    href: "/admin/minha-conta",
+    title: "Meus dados",
+    icon: <PersonIcon fontSize="small" />,
+    roles: ["ADMIN", "VETERINARIO", "ATENDENTE", "BANHO_TOSA"],
   },
 ];

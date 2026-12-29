@@ -62,7 +62,8 @@ export function initialVeterinarianId(
 ): string {
   if (isEditing) return existing?.id ?? "";
   if (options.ownId) return options.ownId;
-  return options.vets.length === 1 ? options.vets[0].id : "";
+  const available = options.vets.filter((vet) => vet.available);
+  return available.length === 1 ? available[0].id : "";
 }
 
 interface Props {
@@ -98,7 +99,8 @@ export function VeterinarianField({
       disabled={locked}
     >
       {noneLabel && <MenuItem value="">{noneLabel}</MenuItem>}
-      {options.vets.map((vet) => (
+      {/* Quem não atende mais só aparece nos registros que já eram dele. */}
+      {options.vets.filter((vet) => vet.available || vet.id === value).map((vet) => (
         <MenuItem key={vet.id} value={vet.id}>
           {vet.name}
           {vet.crmv && ` · CRMV ${vet.crmv}`}

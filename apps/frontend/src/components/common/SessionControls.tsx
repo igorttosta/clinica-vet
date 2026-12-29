@@ -7,6 +7,7 @@ import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import LogoutIcon from "@mui/icons-material/Logout";
+import { ROLE_LABELS } from "@/lib/roles";
 import { useAuthStore } from "@/store/authStore";
 
 // Nome do usuário + botão de sair, compartilhado pelas barras do admin e do cliente.
@@ -28,7 +29,7 @@ export function SessionControls({ showRole = false }: { showRole?: boolean }) {
       <Box sx={{ display: { xs: "none", sm: "block" }, textAlign: "right", lineHeight: 1.2 }}>
         <Typography variant="body2">{user.name}</Typography>
       </Box>
-      {showRole && <Chip label={user.role} size="small" color="secondary" />}
+      {showRole && <Chip label={ROLE_LABELS[user.role]} size="small" color="secondary" />}
       <Button
         color="inherit"
         startIcon={<LogoutIcon />}

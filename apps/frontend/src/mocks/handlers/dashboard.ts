@@ -210,7 +210,7 @@ export const dashboardHandlers = [
     if (denied) return denied;
 
     if (session.role === "ADMIN") return HttpResponse.json(clinicalPending(null));
-    const own = mockProfessionals.find((p) => p.userId === session.id);
+    const own = mockProfessionals.find((p) => p.userId === session.id && p.active);
     // Veterinário sem cadastro profissional não tem pendências próprias.
     return HttpResponse.json(clinicalPending(own?.id ?? "nenhum"));
   }),

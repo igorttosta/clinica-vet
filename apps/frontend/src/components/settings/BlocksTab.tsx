@@ -19,6 +19,7 @@ import { useCreateBlock, useDeleteBlock, useScheduleBlocks } from "@/hooks/useAg
 import { useProfessionals } from "@/hooks/useProfessionals";
 import { todayDateOnly } from "@/lib/clinical";
 import { formatDateTime } from "@/lib/format";
+import { isAttending } from "@/lib/professionals";
 
 const WHOLE_CLINIC = "clinica";
 
@@ -174,7 +175,7 @@ function BlockForm({
         onChange={(v) => form.set("professionalId", v)}
       >
         <MenuItem value={WHOLE_CLINIC}>Clínica inteira (ex.: feriado)</MenuItem>
-        {professionals.data?.map((p) => (
+        {professionals.data?.filter(isAttending).map((p) => (
           <MenuItem key={p.id} value={p.id}>
             {p.user.name}
           </MenuItem>

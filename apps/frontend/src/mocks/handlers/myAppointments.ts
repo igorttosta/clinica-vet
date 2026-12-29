@@ -106,6 +106,7 @@ export const myAppointmentHandlers = [
         professionals: mockProfessionals
           .filter(
             (p) =>
+              p.active &&
               service.professionalTypes.includes(p.type) &&
               professionalUser(p.id)?.accountStatus === "ATIVO"
           )

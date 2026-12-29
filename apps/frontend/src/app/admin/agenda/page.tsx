@@ -29,6 +29,7 @@ import { todayDateOnly } from "@/lib/clinical";
 import { ADMIN_AREA_ROLES, PET_EDITOR_ROLES, PET_VIEWER_ROLES } from "@/lib/permissions";
 import { WEEKDAY_NAMES } from "@/lib/schedule";
 import { useAuthStore } from "@/store/authStore";
+import { isAttending } from "@/lib/professionals";
 
 const ALL = "todos";
 
@@ -61,7 +62,7 @@ function Agenda() {
 
   // Quem marca, confirma e cancela. Os demais só iniciam e concluem os próprios atendimentos.
   const manages = !!user && PET_EDITOR_ROLES.includes(user.role);
-  const mine = professionals.data?.find((p) => p.user.id === user?.id);
+  const mine = professionals.data?.find((p) => p.user.id === user?.id && p.active);
   const selected = filter ?? mine?.id ?? ALL;
 
   const actionsFor = (appointment: AppointmentDetails): AppointmentStatus[] => {
@@ -91,6 +92,11 @@ function Agenda() {
   const weekday = new Date(`${date}T12:00:00`).getDay();
   const closed = settings.data?.openingHours.find((d) => d.weekday === weekday)?.open === false;
   const items = query.data?.filter((a) => selected === ALL || a.professionalId === selected);
+  // Quem não atende mais só aparece no filtro quando há horário dele no dia.
+  const filterOptions = professionals.data?.filter(
+    (p) =>
+      isAttending(p) || p.id === selected || query.data?.some((a) => a.professionalId === p.id)
+  );
 
   return (
     <Box sx={{ maxWidth: 800 }}>
@@ -137,9 +143,10 @@ function Agenda() {
           sx={{ minWidth: 200, flexGrow: { xs: 1, sm: 0 } }}
         >
           <MenuItem value={ALL}>Todos</MenuItem>
-          {professionals.data?.map((p) => (
+          {filterOptions?.map((p) => (
             <MenuItem key={p.id} value={p.id}>
               {p.user.name}
+              {!isAttending(p) && " (não atende mais)"}
             </MenuItem>
           ))}
         </TextField>

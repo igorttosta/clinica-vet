@@ -33,7 +33,7 @@ const services = [
   {
     icon: <ScienceIcon fontSize="large" color="primary" />,
     title: "Exames",
-    description: "Solicitação e resultados acompanhados pela área do cliente.",
+    description: "Resultados liberados pelo veterinário, direto na área do cliente.",
   },
 ];
 
