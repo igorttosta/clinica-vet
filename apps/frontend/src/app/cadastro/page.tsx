@@ -2,19 +2,17 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
-import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { CreateClientInput } from "shared-types";
 import { clientsApi } from "@/lib/api/clients";
 import { formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
-import { useActivateAccount } from "@/hooks/useActivateAccount";
+import { TestMailboxHint } from "@/components/access/TestMailboxHint";
 
 const emptyForm: CreateClientInput = {
   name: "",
@@ -25,13 +23,10 @@ const emptyForm: CreateClientInput = {
 
 export default function CadastroPage() {
   const [form, setForm] = useState<CreateClientInput>(emptyForm);
-  const router = useRouter();
 
   const register = useMutation({
     mutationFn: (data: CreateClientInput) => clientsApi.create(data),
   });
-
-  const activate = useActivateAccount();
 
   const handleChange =
     (field: keyof CreateClientInput) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -60,35 +55,13 @@ export default function CadastroPage() {
           Conta criada!
         </Typography>
         <Typography color="text.secondary">
-          Enviamos um e-mail para <strong>{form.email}</strong> com o link de
-          ativação. Defina sua senha por lá para poder entrar.
+          Enviamos um link para <strong>{form.email}</strong>. Abra e crie sua senha para
+          entrar. Ele vale por 24 horas.
         </Typography>
         <Button component={Link} href="/login" variant="contained">
           Ir para o login
         </Button>
-
-        <Divider className="my-2" />
-
-        <Typography variant="caption" color="text.secondary">
-          Não existe e-mail de verdade nesse ambiente de teste. Use o botão
-          abaixo para simular o clique no link de ativação.
-        </Typography>
-        <Button
-          variant="outlined"
-          size="small"
-          loading={activate.isPending}
-          onClick={() =>
-            activate.mutate(
-              { email: form.email },
-              { onSuccess: () => router.push("/minha-conta") }
-            )
-          }
-        >
-          Simular ativação (dev)
-        </Button>
-        {activate.isError && (
-          <Alert severity="error">Não foi possível ativar a conta.</Alert>
-        )}
+        <TestMailboxHint />
       </Container>
     );
   }

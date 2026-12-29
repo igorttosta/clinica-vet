@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Typography from "@mui/material/Typography";
 import type { ClientProfile, CreateClientInput, PetProfile } from "shared-types";
+import { SendAccessLink } from "@/components/access/SendAccessLink";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
 import { emptyToNull, Field } from "@/components/pets/record/Field";
 import { FormBody, FormDialog } from "@/components/pets/record/FormDialog";
@@ -17,7 +24,7 @@ interface Props {
   onCancel: () => void;
 }
 
-// Cadastro pela recepção, em dois passos: cliente e depois o pet.
+// Cadastro pela recepção: cliente, depois o pet e, por fim, o envio do link de acesso.
 // Montar só quando for usar: cada montagem começa um cadastro novo.
 export function RegisterClientFlow({ onDone, onCancel }: Props) {
   const queryClient = useQueryClient();
@@ -30,6 +37,8 @@ export function RegisterClientFlow({ onDone, onCancel }: Props) {
     },
   });
   const editor = usePetEditor(client?.id);
+  // Preenchido quando o passo do pet termina (com ou sem pet).
+  const [petStep, setPetStep] = useState<{ pet: PetProfile | null } | null>(null);
 
   if (!client) {
     return (
@@ -44,6 +53,24 @@ export function RegisterClientFlow({ onDone, onCancel }: Props) {
     );
   }
 
+  if (petStep) {
+    const finish = () => onDone(client, petStep.pet);
+    return (
+      <Dialog open onClose={finish} maxWidth="xs" fullWidth>
+        <DialogTitle>Enviar o link de acesso</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>
+            {client.user.name} precisa criar uma senha para usar o site. Envie o link:
+          </Typography>
+          <SendAccessLink user={client.user} />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={finish}>Concluir</Button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+
   return (
     <PetFormDialog
       open
@@ -55,10 +82,10 @@ export function RegisterClientFlow({ onDone, onCancel }: Props) {
       onSubmit={(data, active, photo) =>
         editor.save(
           { pet: null, data, active, photo },
-          { onSuccess: (pet) => onDone(client, pet) }
+          { onSuccess: (pet) => setPetStep({ pet }) }
         )
       }
-      onClose={() => onDone(client, null)}
+      onClose={() => setPetStep({ pet: null })}
     />
   );
 }
@@ -137,7 +164,7 @@ function ClientForm({
         value={form.values.email}
         onChange={(v) => form.set("email", v)}
         error={form.error("email")}
-        helperText="O cliente ativa a conta e cria a senha por ele."
+        helperText="É o login do cliente."
         maxLength={160}
         required
       />
