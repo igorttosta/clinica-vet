@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type { VeterinarianRef } from "shared-types";
+import { isAttending } from "@/lib/professionals";
 import { useAuthStore } from "@/store/authStore";
 import { useProfessionals } from "./useProfessionals";
 
@@ -12,10 +13,11 @@ export function useVeterinarians() {
   const query = useProfessionals();
 
   return useMemo(() => {
-    const vets: VeterinarianRef[] = (query.data ?? [])
+    // `available` = ainda atende; os demais ficam só para os registros antigos.
+    const vets: (VeterinarianRef & { available: boolean })[] = (query.data ?? [])
       .filter((p) => p.type === "VETERINARIO")
-      .map((p) => ({ id: p.id, name: p.user.name, crmv: p.crmv }));
-    const ownId = (query.data ?? []).find((p) => p.userId === userId)?.id ?? null;
+      .map((p) => ({ id: p.id, name: p.user.name, crmv: p.crmv, available: isAttending(p) }));
+    const ownId = (query.data ?? []).find((p) => p.userId === userId && p.active)?.id ?? null;
     return {
       vets,
       ownId,

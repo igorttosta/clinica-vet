@@ -118,5 +118,24 @@ export interface UpdateUserRoleInput {
   // Só no mock; na API real vem do JWT.
   actingUserId: string;
   role: Role;
+  // Obrigatórios quando o novo perfil atende na agenda (ver CreateStaffInput).
+  crmv?: string;
+  groomerType?: "BANHISTA" | "TOSADOR";
+  confirmPassword: string;
+}
+
+// Só o admin: altera os dados de qualquer conta, inclusive os que o próprio dono não muda.
+export interface UpdateUserInput extends UpdateMyProfileInput {
+  email: string;
+  cpf: string;
+  // Observações da clínica sobre o cliente. Ausente = não altera.
+  notes?: string | null;
+  // Senha de quem está alterando: obrigatória quando muda o CPF ou o e-mail.
+  confirmPassword?: string;
+}
+
+// Desativar ou reativar o acesso de um funcionário (cliente tem o bloqueio próprio).
+export interface UpdateUserStatusInput {
+  status: "ATIVO" | "INATIVO";
   confirmPassword: string;
 }

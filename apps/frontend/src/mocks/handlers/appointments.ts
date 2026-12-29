@@ -105,6 +105,7 @@ export function availabilityContext(
     professionals: mockProfessionals
       .filter(
         (p) =>
+          p.active &&
           service.professionalTypes.includes(p.type) &&
           (!professionalId || p.id === professionalId) &&
           professionalUser(p.id)?.accountStatus === "ATIVO"

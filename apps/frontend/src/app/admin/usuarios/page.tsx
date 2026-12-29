@@ -5,36 +5,34 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import IconButton from "@mui/material/IconButton";
-import MenuItem from "@mui/material/MenuItem";
-import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
+import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
+import BlockIcon from "@mui/icons-material/Block";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import EditIcon from "@mui/icons-material/Edit";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
-import type { AuthUser, Role } from "shared-types";
+import type { AuthUser } from "shared-types";
 import { AccessLinkDialog } from "@/components/access/AccessLinkDialog";
 import { RequireRole } from "@/components/admin/RequireRole";
 import { ErrorState } from "@/components/common/ErrorState";
 import { AccountStatusChip } from "@/components/admin/AccountStatusChip";
-import { ConfirmWithPasswordDialog } from "@/components/common/ConfirmWithPasswordDialog";
 import { DataView } from "@/components/common/DataView";
 import { EntityCard } from "@/components/common/EntityCard";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ViewToggle } from "@/components/common/ViewToggle";
+import { useRecordDialog } from "@/components/pets/record/useRecordForm";
+import { ChangeRoleDialog } from "@/components/users/ChangeRoleDialog";
+import { EditUserDialog } from "@/components/users/EditUserDialog";
 import { NewStaffDialog } from "@/components/users/NewStaffDialog";
+import { StaffStatusDialog } from "@/components/users/StaffStatusDialog";
+import { UserActionsMenu, type UserAction } from "@/components/users/UserActionsMenu";
+import { useProfessionals } from "@/hooks/useProfessionals";
 import { useUsersList } from "@/hooks/useUsersList";
-import { useUpdateUserRole } from "@/hooks/useUpdateUserRole";
 import { useViewMode } from "@/hooks/useViewMode";
 import { useAuthStore } from "@/store/authStore";
 import { formatCpf } from "@/lib/masks";
-
-const ROLE_OPTIONS: Role[] = [
-  "ADMIN",
-  "VETERINARIO",
-  "ATENDENTE",
-  "BANHO_TOSA",
-  "CLIENTE",
-];
+import { ROLE_LABELS } from "@/lib/roles";
 
 export default function UsuariosPage() {
   return (
@@ -46,35 +44,52 @@ export default function UsuariosPage() {
 
 function UsuariosList() {
   const { data, isLoading, isError, refetch } = useUsersList();
+  const professionals = useProfessionals();
   const currentUser = useAuthStore((s) => s.user);
-  const updateRole = useUpdateUserRole();
   const [view, setView] = useViewMode("usuarios");
 
-  const [editingUser, setEditingUser] = useState<AuthUser | null>(null);
-  const [newRole, setNewRole] = useState<Role>("CLIENTE");
+  const editDialog = useRecordDialog<AuthUser>();
+  const roleDialog = useRecordDialog<AuthUser>();
+  const statusDialog = useRecordDialog<AuthUser>();
   const [creating, setCreating] = useState(false);
   const [linkFor, setLinkFor] = useState<AuthUser | null>(null);
 
-  // Não vale para a própria conta nem para conta inativa.
-  const canSendLink = (u: AuthUser) => u.id !== currentUser?.id && u.accountStatus !== "INATIVO";
+  const recordsOf = (u: AuthUser | null) =>
+    professionals.data?.filter((p) => p.userId === u?.id) ?? [];
 
-  const openEditor = (user: AuthUser) => {
-    setEditingUser(user);
-    setNewRole(user.role);
-    updateRole.reset();
-  };
+  // Perfil e acesso não valem para a própria conta; o bloqueio de cliente fica no cadastro dele.
+  const actionsFor = (u: AuthUser): UserAction[] => {
+    const isSelf = u.id === currentUser?.id;
+    const inactive = u.accountStatus === "INATIVO";
+    const actions: UserAction[] = [
+      { label: "Editar dados", icon: <EditIcon fontSize="small" />, onClick: () => editDialog.show(u) },
+    ];
+    if (isSelf) return actions;
 
-  const handleConfirm = (password: string) => {
-    if (!editingUser || !currentUser) return;
-    updateRole.mutate(
-      {
-        id: editingUser.id,
-        actingUserId: currentUser.id,
-        role: newRole,
-        confirmPassword: password,
-      },
-      { onSuccess: () => setEditingUser(null) }
-    );
+    actions.push({
+      label: "Alterar perfil",
+      icon: <BadgeOutlinedIcon fontSize="small" />,
+      onClick: () => roleDialog.show(u),
+    });
+    if (!inactive) {
+      actions.push({
+        label: "Enviar link de senha",
+        icon: <KeyOutlinedIcon fontSize="small" />,
+        onClick: () => setLinkFor(u),
+      });
+    }
+    if (u.role !== "CLIENTE") {
+      actions.push({
+        label: inactive ? "Reativar acesso" : "Desativar acesso",
+        icon: inactive ? (
+          <CheckCircleOutlinedIcon fontSize="small" />
+        ) : (
+          <BlockIcon fontSize="small" />
+        ),
+        onClick: () => statusDialog.show(u),
+      });
+    }
+    return actions;
   };
 
   // Chip de perfil: clicável para abrir o editor, exceto na própria linha.
@@ -82,9 +97,9 @@ function UsuariosList() {
     const isSelf = u.id === currentUser?.id;
     const chip = (
       <Chip
-        label={u.role}
+        label={ROLE_LABELS[u.role]}
         size="small"
-        onClick={isSelf ? undefined : () => openEditor(u)}
+        onClick={isSelf ? undefined : () => roleDialog.show(u)}
         className={isSelf ? "" : "cursor-pointer"}
       />
     );
@@ -136,20 +151,10 @@ function UsuariosList() {
             {
               header: "Status",
               render: (u) => (
-                // O envio do link fica junto do status: uma coluna a mais não cabe em tela média.
+                // O menu fica junto do status: uma coluna a mais não cabe em tela média.
                 <Box className="flex items-center gap-1">
                   <AccountStatusChip status={u.accountStatus} />
-                  {canSendLink(u) && (
-                    <Tooltip title="Enviar link de senha">
-                      <IconButton
-                        size="small"
-                        aria-label={`Enviar link de senha para ${u.name}`}
-                        onClick={() => setLinkFor(u)}
-                      >
-                        <KeyOutlinedIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
+                  <UserActionsMenu name={u.name} actions={actionsFor(u)} />
                 </Box>
               ),
             },
@@ -166,15 +171,12 @@ function UsuariosList() {
               }
               details={[{ label: "CPF", value: formatCpf(u.cpf) }]}
               actions={
-                canSendLink(u) && (
-                  <Button
-                    size="small"
-                    startIcon={<KeyOutlinedIcon />}
-                    onClick={() => setLinkFor(u)}
-                  >
-                    Enviar link de senha
+                <>
+                  <Button size="small" startIcon={<EditIcon />} onClick={() => editDialog.show(u)}>
+                    Editar dados
                   </Button>
-                )
+                  <UserActionsMenu name={u.name} actions={actionsFor(u)} />
+                </>
               }
             />
           )}
@@ -193,34 +195,28 @@ function UsuariosList() {
 
       <AccessLinkDialog user={linkFor} onClose={() => setLinkFor(null)} />
 
-      <ConfirmWithPasswordDialog
-        open={!!editingUser}
-        title="Alterar perfil"
-        description={`Você está prestes a mudar o perfil de ${editingUser?.name}.`}
-        confirmLabel="Salvar"
-        isPending={updateRole.isPending}
-        errorMessage={
-          updateRole.isError && updateRole.error instanceof Error
-            ? updateRole.error.message
-            : null
+      <EditUserDialog
+        open={editDialog.open}
+        user={editDialog.record}
+        onSaved={editDialog.close}
+        onClose={editDialog.close}
+      />
+
+      <ChangeRoleDialog
+        open={roleDialog.open}
+        user={roleDialog.record}
+        records={recordsOf(roleDialog.record)}
+        onClose={roleDialog.close}
+      />
+
+      <StaffStatusDialog
+        open={statusDialog.open}
+        user={statusDialog.record}
+        upcomingAppointments={
+          recordsOf(statusDialog.record).find((p) => p.active)?.upcomingAppointments ?? 0
         }
-        onConfirm={handleConfirm}
-        onClose={() => setEditingUser(null)}
-      >
-        <TextField
-          select
-          label="Novo perfil"
-          value={newRole}
-          onChange={(e) => setNewRole(e.target.value as Role)}
-          fullWidth
-        >
-          {ROLE_OPTIONS.map((role) => (
-            <MenuItem key={role} value={role}>
-              {role}
-            </MenuItem>
-          ))}
-        </TextField>
-      </ConfirmWithPasswordDialog>
+        onClose={statusDialog.close}
+      />
     </Box>
   );
 }

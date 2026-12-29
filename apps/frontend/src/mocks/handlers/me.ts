@@ -11,35 +11,11 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { mockClients } from "../data/clients";
 import { mockPets, toPetProfile } from "../data/pets";
 import { readPhotoUpload } from "../photos";
+import { applyProfile, profileError } from "../profile";
 import { getSessionCredential, unauthorized } from "../session";
-
-function clean(value: string | null | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
-}
 
 function badRequest(message: string) {
   return HttpResponse.json({ message }, { status: 400 });
-}
-
-function validateProfile(data: UpdateMyProfileInput): string | null {
-  if (!data.name?.trim()) return "Informe o seu nome.";
-  if (data.phone && !/^\d{10,11}$/.test(data.phone)) {
-    return "Telefone inválido. Use DDD + número.";
-  }
-  if (data.address.zipCode && !/^\d{8}$/.test(data.address.zipCode)) {
-    return "CEP inválido.";
-  }
-  if (data.address.state && !/^[A-Za-z]{2}$/.test(data.address.state)) {
-    return "UF inválida.";
-  }
-  if (data.birthDate) {
-    const valid = /^\d{4}-\d{2}-\d{2}$/.test(data.birthDate);
-    if (!valid || data.birthDate > new Date().toISOString().slice(0, 10)) {
-      return "Data de nascimento inválida.";
-    }
-  }
-  return null;
 }
 
 // Pet do tutor logado. Pet de outra pessoa (ou inativo, que o tutor nem enxerga)
@@ -84,21 +60,10 @@ export const meHandlers = [
     if (!credential) return unauthorized();
 
     const data = (await request.json()) as UpdateMyProfileInput;
-    const error = validateProfile(data);
+    const error = profileError(data);
     if (error) return badRequest(error);
 
-    credential.name = data.name.trim();
-    credential.birthDate = clean(data.birthDate);
-    credential.phone = clean(data.phone);
-    credential.address = {
-      zipCode: clean(data.address.zipCode),
-      street: clean(data.address.street),
-      number: clean(data.address.number),
-      complement: clean(data.address.complement),
-      neighborhood: clean(data.address.neighborhood),
-      city: clean(data.address.city),
-      state: clean(data.address.state)?.toUpperCase() ?? null,
-    };
+    applyProfile(credential, data);
     credential.updatedAt = new Date().toISOString();
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

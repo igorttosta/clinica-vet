@@ -24,6 +24,8 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { InfoField } from "@/components/common/InfoField";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ViewToggle } from "@/components/common/ViewToggle";
+import { useRecordDialog } from "@/components/pets/record/useRecordForm";
+import { EditUserDialog } from "@/components/users/EditUserDialog";
 import { PetCard } from "@/components/pets/PetCard";
 import { PetFormDialog } from "@/components/pets/PetFormDialog";
 import { PetNameCell } from "@/components/pets/PetNameCell";
@@ -36,6 +38,7 @@ import { useViewMode } from "@/hooks/useViewMode";
 import { formatAge, formatAddress, formatDate } from "@/lib/format";
 import { formatCpf, formatPhone } from "@/lib/masks";
 import { neuteredLabel, sexLabel, speciesAndBreed } from "@/lib/pets";
+import { useAuthStore } from "@/store/authStore";
 
 export default function ClienteDetalhePage() {
   return (
@@ -51,6 +54,9 @@ function ClienteDetalhe() {
   const pets = useClientPets(id);
   const editor = usePetEditor(id);
   const [view, setView] = useViewMode("pets-do-cliente");
+  // Os dados da conta só o próprio cliente e o admin alteram.
+  const isAdmin = useAuthStore((s) => s.user?.role === "ADMIN");
+  const accountDialog = useRecordDialog<true>();
 
   // null = fechado; { pet: null } = cadastrando; { pet } = editando.
   const [dialog, setDialog] = useState<{ pet: PetProfile | null } | null>(null);
@@ -114,14 +120,25 @@ function ClienteDetalhe() {
       <PageHeader
         title={user.name}
         actions={
-          <AccountStatusChip
-            status={user.accountStatus}
-            clientInactivation={
-              client.data.inactivationType
-                ? { type: client.data.inactivationType, reason: client.data.blockedReason }
-                : null
-            }
-          />
+          <Box className="flex items-center gap-2">
+            <AccountStatusChip
+              status={user.accountStatus}
+              clientInactivation={
+                client.data.inactivationType
+                  ? { type: client.data.inactivationType, reason: client.data.blockedReason }
+                  : null
+              }
+            />
+            {isAdmin && (
+              <Button
+                variant="outlined"
+                startIcon={<EditIcon />}
+                onClick={() => accountDialog.show(true)}
+              >
+                Editar dados
+              </Button>
+            )}
+          </Box>
         }
       />
 
@@ -230,6 +247,14 @@ function ClienteDetalhe() {
           )}
         />
       )}
+
+      <EditUserDialog
+        open={accountDialog.open}
+        user={accountDialog.record ? user : null}
+        notes={client.data.notes}
+        onSaved={accountDialog.close}
+        onClose={accountDialog.close}
+      />
 
       <PetFormDialog
         open={!!dialog}

@@ -24,7 +24,7 @@ export function TodaySection({ ownOnly }: { ownOnly: boolean }) {
   const userId = useAuthStore((s) => s.user?.id);
   const appointments = useDayAppointments(todayDateOnly());
   const professionals = useProfessionals();
-  const mine = professionals.data?.find((p) => p.user.id === userId);
+  const mine = professionals.data?.find((p) => p.user.id === userId && p.active);
 
   const ready = !!appointments.data && (!ownOnly || !!professionals.data);
   const items = ready

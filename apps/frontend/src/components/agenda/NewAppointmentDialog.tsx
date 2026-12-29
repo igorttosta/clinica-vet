@@ -58,7 +58,8 @@ function AppointmentForm({ initialDate, onClose, onCreated }: Omit<Props, "open"
 
   const service = services.data?.find((s) => s.id === serviceId);
   const eligible = (professionals.data ?? []).filter(
-    (p) => service?.professionalTypes.includes(p.type) && p.user.accountStatus === "ATIVO"
+    (p) =>
+      p.active && service?.professionalTypes.includes(p.type) && p.user.accountStatus === "ATIVO"
   );
 
   const availability = useAvailability(

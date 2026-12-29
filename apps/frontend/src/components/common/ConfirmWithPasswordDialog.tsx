@@ -42,7 +42,14 @@ export function ConfirmWithPasswordDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="xs"
+      fullWidth
+      // A senha digitada não pode ficar no campo para a próxima abertura.
+      slotProps={{ transition: { onExited: () => setPassword("") } }}
+    >
       <Box component="form" onSubmit={handleSubmit}>
         <DialogTitle>{title}</DialogTitle>
         <DialogContent className="flex flex-col gap-4">

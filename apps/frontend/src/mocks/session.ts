@@ -6,7 +6,8 @@ import { mockCredentials } from "./data/credentials";
 export function getSessionCredential(request: Request) {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   const userId = token?.split(".")[1];
-  return mockCredentials.find((c) => c.id === userId);
+  // Conta desativada perde o acesso na hora, mesmo com a sessão ainda aberta.
+  return mockCredentials.find((c) => c.id === userId && c.accountStatus !== "INATIVO");
 }
 
 export function unauthorized() {
