@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Clínica Veterinária",
+  // O título vem dos dados da clínica: ver components/clinic/ClinicHead.
   description: "Agendamentos, prontuário e carteira de vacinação do seu pet em um só lugar.",
 };
 

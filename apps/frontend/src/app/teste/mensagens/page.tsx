@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import { useClinic } from "@/hooks/useClinic";
 import { apiClient } from "@/lib/api/base";
 import { formatPhone } from "@/lib/masks";
 import type { SentMessage } from "@/mocks/data/accessLinks";
@@ -18,6 +19,7 @@ import type { SentMessage } from "@/mocks/data/accessLinks";
 export default function MensagensDeTestePage() {
   if (process.env.NEXT_PUBLIC_USE_MOCKS === "false") notFound();
 
+  const clinic = useClinic();
   const messages = useQuery({
     queryKey: ["dev-messages"],
     queryFn: () => apiClient.get<SentMessage[]>("/dev/messages"),
@@ -56,7 +58,7 @@ export default function MensagensDeTestePage() {
           <Typography>
             {message.name},{" "}
             {message.purpose === "PRIMEIRO_ACESSO"
-              ? "sua conta na clínica foi criada. Crie sua senha pelo link (vale 24 horas)."
+              ? `sua conta na ${clinic.data?.name ?? "clínica"} foi criada. Crie sua senha pelo link (vale 24 horas).`
               : "recebemos um pedido de nova senha. O link vale 24 horas."}
           </Typography>
           <Box>

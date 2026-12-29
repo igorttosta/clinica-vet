@@ -15,7 +15,7 @@ import type { PetProfile } from "./pet";
 // (consultas finalizadas, exames liberados, sem vacina recusada), seja quem for que peça.
 export interface PetHealthReport {
   generatedAt: string;
-  clinic: { phone: string | null };
+  clinic: { name: string; phone: string | null; address: Address; logoUrl: string | null };
   pet: PetProfile;
   owner: { name: string; email: string; phone: string | null; address: Address };
   allergies: PetAllergy[];

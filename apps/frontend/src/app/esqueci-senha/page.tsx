@@ -11,6 +11,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { TestMailboxHint } from "@/components/access/TestMailboxHint";
 import { authApi } from "@/lib/api/auth";
+import { AuthBrand } from "@/components/clinic/AuthBrand";
 
 export default function EsqueciSenhaPage() {
   const [email, setEmail] = useState("");
@@ -23,6 +24,7 @@ export default function EsqueciSenhaPage() {
 
   return (
     <Container maxWidth="xs" className="flex min-h-screen flex-col justify-center gap-6 py-12">
+      <AuthBrand />
       <Box>
         <Typography variant="h5" component="h1" gutterBottom>
           Esqueci minha senha

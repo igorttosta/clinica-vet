@@ -14,6 +14,7 @@ import { CardList } from "@/components/pets/record/RecordCard";
 import { EmptyState, RecordList } from "@/components/pets/record/RecordList";
 import { useRecordDialog } from "@/components/pets/record/useRecordForm";
 import { useClinicSettings } from "@/hooks/useAgendaConfig";
+import { useClinic } from "@/hooks/useClinic";
 import {
   useConfirmMyAppointment,
   useMyAppointments,
@@ -29,6 +30,7 @@ export default function MeusAgendamentosPage() {
   const booking = useMyBookingStatus();
   const pets = useMyPets();
   const settings = useClinicSettings();
+  const clinic = useClinic();
   const confirm = useConfirmMyAppointment();
   const cancelDialog = useRecordDialog<MyAppointment>();
   const [creating, setCreating] = useState(false);
@@ -37,7 +39,7 @@ export default function MeusAgendamentosPage() {
   const blockedUntil = booking.data?.blockedUntil;
   const noPets = pets.data?.length === 0;
   const ready = !!pets.data && !!settings.data && !!booking.data;
-  const phone = settings.data?.phone ? ` ${formatPhone(settings.data.phone)}` : "";
+  const phone = clinic.data?.phone ? ` ${formatPhone(clinic.data.phone)}` : "";
 
   const card = (appointment: MyAppointment) => (
     <MyAppointmentCard

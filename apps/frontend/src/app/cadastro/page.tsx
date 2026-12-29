@@ -13,6 +13,7 @@ import type { CreateClientInput } from "shared-types";
 import { clientsApi } from "@/lib/api/clients";
 import { formatCpf, formatPhone, onlyDigits } from "@/lib/masks";
 import { TestMailboxHint } from "@/components/access/TestMailboxHint";
+import { AuthBrand } from "@/components/clinic/AuthBrand";
 
 const emptyForm: CreateClientInput = {
   name: "",
@@ -68,6 +69,7 @@ export default function CadastroPage() {
 
   return (
     <Container maxWidth="xs" className="flex min-h-screen flex-col justify-center gap-6 py-12">
+      <AuthBrand />
       <Box>
         <Typography variant="h5" component="h1" gutterBottom>
           Criar conta

@@ -35,15 +35,14 @@ export const mockClinicSettings: ClinicSettings = {
   blockDays: 30,
   onlineMinAdvanceMinutes: 120,
   onlineMaxAdvanceDays: 60,
-  phone: "1133334444",
 };
 
 export const mockServices: Service[] = [
-  { id: "srv-consulta", name: "Consulta", type: "CONSULTA", description: null, durationMinutes: 30, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
-  { id: "srv-vacina", name: "Vacinação", type: "VACINACAO", description: null, durationMinutes: 15, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
-  { id: "srv-banho", name: "Banho", type: "BANHO", description: null, durationMinutes: 60, professionalTypes: ["BANHISTA", "TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
-  { id: "srv-tosa", name: "Tosa", type: "TOSA", description: null, durationMinutes: 90, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
-  { id: "srv-banho-tosa", name: "Banho e tosa", type: "TOSA", description: null, durationMinutes: 120, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
+  { id: "srv-consulta", name: "Consulta", type: "CONSULTA", description: "Atendimento clínico completo com nossos veterinários.", durationMinutes: 30, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
+  { id: "srv-vacina", name: "Vacinação", type: "VACINACAO", description: "Carteira de vacinação digital, sempre disponível para você.", durationMinutes: 15, professionalTypes: ["VETERINARIO"], requiresBox: false, onlineBooking: true, active: true },
+  { id: "srv-banho", name: "Banho", type: "BANHO", description: "Banho com produtos adequados para cada tipo de pelo.", durationMinutes: 60, professionalTypes: ["BANHISTA", "TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
+  { id: "srv-tosa", name: "Tosa", type: "TOSA", description: "Tosa higiênica ou na máquina e tesoura, como você preferir.", durationMinutes: 90, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
+  { id: "srv-banho-tosa", name: "Banho e tosa", type: "TOSA", description: "O cuidado completo em um só horário.", durationMinutes: 120, professionalTypes: ["TOSADOR"], requiresBox: true, onlineBooking: true, active: true },
 ];
 
 export const mockSchedules: ProfessionalSchedule[] = [

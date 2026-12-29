@@ -32,8 +32,8 @@ import {
   type VeterinarianRef,
   type VisibilityInput,
 } from "shared-types";
-import { mockClinicSettings } from "../data/agenda";
 import { mockClients } from "../data/clients";
+import { mockClinic } from "../data/clinic";
 import {
   mockAllergies,
   mockConditions,
@@ -1325,7 +1325,12 @@ const healthReportHandlers = [
 
     return HttpResponse.json<PetHealthReport>({
       generatedAt: now(),
-      clinic: { phone: mockClinicSettings.phone },
+      clinic: {
+        name: mockClinic.profile.name,
+        phone: mockClinic.profile.phone,
+        address: mockClinic.profile.address,
+        logoUrl: mockClinic.profile.logoUrl,
+      },
       pet: profile,
       owner: {
         name: owner.name,

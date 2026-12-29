@@ -15,11 +15,13 @@ import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/base";
 import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from "@/lib/password";
 import { useAuthStore } from "@/store/authStore";
+import { AuthBrand } from "@/components/clinic/AuthBrand";
 
 // Destino do link enviado por e-mail ou WhatsApp (primeiro acesso e senha esquecida).
 export default function DefinirSenhaPage() {
   return (
     <Container maxWidth="xs" className="flex min-h-screen flex-col justify-center gap-6 py-12">
+      <AuthBrand />
       {/* useSearchParams exige Suspense no build. */}
       <Suspense fallback={<Loading />}>
         <DefinirSenha />

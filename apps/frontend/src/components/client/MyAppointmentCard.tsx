@@ -6,6 +6,7 @@ import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
 import type { ClinicSettings, MyAppointment } from "shared-types";
 import { DetailLines, RecordCard } from "@/components/pets/record/RecordCard";
+import { useClinic } from "@/hooks/useClinic";
 import {
   clientCanCancel,
   clientCanConfirm,
@@ -34,6 +35,7 @@ export function MyAppointmentCard({
   onCancel,
 }: Props) {
   const { status, petName, serviceName, startsAt } = appointment;
+  const { data: clinic } = useClinic();
   const start = new Date(startsAt);
   const day = start.toLocaleDateString("pt-BR", {
     weekday: "short",
@@ -50,7 +52,7 @@ export function MyAppointmentCard({
   const canConfirm = !!settings && clientCanConfirm(appointment, settings.confirmationNoticeMinutes);
   const canCancel = !!settings && clientCanCancel(appointment, settings.cancellationNoticeMinutes);
 
-  const phone = settings?.phone ? ` ${formatPhone(settings.phone)}` : "";
+  const phone = clinic?.phone ? ` ${formatPhone(clinic.phone)}` : "";
   const confirmUntil =
     settings &&
     formatDateTime(

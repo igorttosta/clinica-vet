@@ -8,3 +8,4 @@ export * from "./agenda";
 export * from "./appointment";
 export * from "./report";
 export * from "./dashboard";
+export * from "./clinic";

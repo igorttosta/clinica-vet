@@ -10,10 +10,10 @@ import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
 import EventIcon from "@mui/icons-material/Event";
 import PersonIcon from "@mui/icons-material/Person";
 import PetsIcon from "@mui/icons-material/Pets";
+import { ClinicBrand } from "@/components/clinic/ClinicBrand";
 import { SessionControls } from "@/components/common/SessionControls";
 import { useAuthStore } from "@/store/authStore";
 import { canAccessAdminArea } from "@/lib/permissions";
@@ -53,14 +53,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     <Box className="min-h-screen">
       <AppBar position="static" color="primary" elevation={0}>
         <Toolbar sx={{ justifyContent: "space-between", gap: 1 }}>
-          <Typography
-            variant="h6"
-            component="span"
-            noWrap
-            sx={{ fontSize: { xs: "1rem", sm: "1.25rem" } }}
-          >
-            Clínica Veterinária
-          </Typography>
+          <ClinicBrand />
           <SessionControls />
         </Toolbar>
       </AppBar>
